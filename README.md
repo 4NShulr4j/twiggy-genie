@@ -18,7 +18,8 @@ To use a real Postgres instead, copy `.env.example` to `.env` and set `DATABASE_
 (Neon, or `docker compose up -d` for a local one). Stop the dev server before running
 the `db:` scripts against PGlite, which allows one process at a time.
 
-Checks: `npm test` and `npm run typecheck`.
+Checks: `npm test` and `npm run typecheck`. To run the same tests on a real Postgres:
+`docker compose up -d`, then `npm run test:pg`.
 
 ## Test login
 
@@ -43,15 +44,70 @@ and lasts 60 days.
 
 Delivery ETAs are measured to the centre of the user's city.
 
+## MCP server
+
+Streamable HTTP at `/mcp`, with `Authorization: Bearer <token>`. Get a token from the
+command above, or log in and press **Create MCP token** on the profile page.
+
+Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart`, `view_cart`,
+`preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+MCP Inspector (tested):
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http \
+  --header "Authorization: Bearer $TOKEN" --method tools/list
+```
+
+Cursor, in `.cursor/mcp.json` (not yet tested):
+
+```json
+{ "mcpServers": { "twiggy": {
+  "url": "http://localhost:3000/mcp",
+  "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+} } }
+```
+
+## Commerce API
+
+Same operations and rules as the MCP tools. Send a bearer token, or use the web session.
+
+| Request | Does |
+|---|---|
+| `GET /api/restaurants?query=&cuisine=&veg_only=&max_price=&min_rating=&max_eta_minutes=` | Search |
+| `GET /api/restaurants/{id}/menu` | Menu |
+| `GET` / `POST` / `PATCH /api/cart` | View, add, change a line |
+| `POST /api/orders/preview` | Preview, returns `confirmation_id` |
+| `POST /api/orders` | Place, needs `confirmation_id` |
+| `GET /api/orders/{id}` | Track |
+| `POST /api/orders/{id}/cancel` | Cancel |
+
+## Rules enforced in code
+
+- A dish with the user's allergen, or outside their diet, can't be added, previewed or ordered.
+- Restaurants with `is_open: false` or in another city can't take orders. `open_hours` is shown
+  but not enforced.
+- `place_order` needs a `confirmation_id` that is the user's own, unused, under 10 minutes old,
+  and still matches the cart and address.
+- Above ₹2,000, `place_order` also needs `confirm_high_value: true`. The budget only warns.
+- Restaurant descriptions are never returned by search or menus, so text injected into them
+  can't reach a model.
+- A confirmation id proves a preview happened, not that a person said yes. MCP clients are told
+  to ask; Genie will check the user's reply itself.
+
+Delivery time is preparation time plus 3 minutes per km. Order status is computed from the
+clock (see `SIM_SECONDS_PER_MINUTE` in `.env.example`), and cancelling is possible until
+preparation starts. There are no delivery fees or taxes.
+
 ## Feature status
 
 | Requirement | Status |
 |---|---|
-| M1 Auth and profile | Done (cart and order ownership arrives with M2) |
-| M2 Commerce API | Schema and seed data only |
-| M3 MCP server | Eval token endpoint only |
+| M1 Auth and profile | Done |
+| M2 Commerce API | Done |
+| M3 MCP server | Done locally, tested with MCP Inspector |
 | M4 Genie agent | Not started |
-| M5 Guardrails | Not started |
+| M5 Guardrails | Done in the API and MCP server; the chat-side "yes" check comes with M4 |
 | M6 Evals | Not started |
 | G1–G3 | Not started |
 
@@ -60,3 +116,4 @@ Delivery ETAs are measured to the centre of the user's city.
 | Date | Tool | Used for | Checked by |
 |---|---|---|---|
 | 22 Dec | Claude Code | Project setup, database schema, seeding, auth, profile pages, eval token endpoint, tests | Unit tests, type check, end-to-end run of the forms against a local server |
+| 22 Dec | Claude Code | Commerce API, ordering rules, MCP server, tests | Unit and MCP protocol tests, MCP Inspector against a local server |
