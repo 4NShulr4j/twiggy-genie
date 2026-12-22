@@ -2,6 +2,11 @@
 
 Order food from any AI assistant over MCP. Built for India AI Open, Round 2 (AI Engineer, Build).
 
+**Live: https://twiggy-genie-flax-alpha.vercel.app** (MCP endpoint: `/mcp`)
+
+It runs on Vercel with a Neon Postgres, both in Singapore. The test login and the token command
+below work there too: replace `http://localhost:3000` with the live address.
+
 ## Setup
 
 Needs Node 20.9 or newer. No database install is required: without `DATABASE_URL`
@@ -73,7 +78,9 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 Log in and open `/genie`. It streams replies, shows each tool call (expand one to see its input
 and output) and keeps a live cart beside the chat.
 
-It needs a model: set one of the keys in `.env.example`.
+It needs a model: set one of the keys in `.env.example`. The live app uses
+`gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute (one chat turn
+takes several), so a burst of messages can be refused; wait a minute and retry.
 
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
@@ -115,13 +122,13 @@ preparation starts. There are no delivery fees or taxes.
 
 | Requirement | Status |
 |---|---|
-| M1 Auth and profile | Done |
-| M2 Commerce API | Done |
-| M3 MCP server | Done locally, tested with MCP Inspector |
-| M4 Genie agent | Built and tested with a scripted model; not yet run with a real one |
-| M5 Guardrails | Done in the API, MCP server and chat |
+| M1 Auth and profile | Done, live |
+| M2 Commerce API | Done, live |
+| M3 MCP server | Done, live. Tested with MCP Inspector (local) and the official MCP client (live) |
+| M4 Genie agent | Done, live. Multi-turn edits and confirmation checked with Gemini |
+| M5 Guardrails | Done, live, in the API, MCP server and chat |
 | M6 Evals | Not started |
-| G1 Streaming and tool trace | Built; not yet run with a real model |
+| G1 Streaming and tool trace | Done, live |
 | G2–G3 | Not started |
 
 ## AI usage log
@@ -131,3 +138,5 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Project setup, database schema, seeding, auth, profile pages, eval token endpoint, tests | Unit tests, type check, end-to-end run of the forms against a local server |
 | 22 Dec | Claude Code | Commerce API, ordering rules, MCP server, tests | Unit and MCP protocol tests, MCP Inspector against a local server |
 | 22 Dec | Claude Code | Genie agent, chat-side yes check, chat UI, tests | Unit tests with a scripted model, type check, production build, requests to a local server |
+| 22 Dec | Claude Code | Runs with Gemini; fixed an order above ₹2,000 needing extra yeses (a re-preview reset the count) | Live-model conversations, unit test for the fix |
+| 22 Dec | Claude Code | Neon database and Vercel deployment | MCP order and Genie chat against the live site |
