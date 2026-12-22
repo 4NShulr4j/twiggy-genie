@@ -1,11 +1,4 @@
-import { ALLERGENS, CITIES, DEFAULT_BUDGET, DIETS, type Diet } from "@/lib/domain";
-
-const DIET_LABELS: Record<Diet, string> = {
-  veg: "Vegetarian",
-  jain: "Jain",
-  eggetarian: "Eggetarian",
-  nonveg: "Non-vegetarian",
-};
+import { ALLERGENS, CITIES, DEFAULT_BUDGET, DIET_LABELS, DIETS, type Diet } from "@/lib/domain";
 
 type Values = { address: string; city: string; diet: Diet; allergens: string[]; budget: number };
 
@@ -22,16 +15,19 @@ export function ProfileFields({ values }: { values?: Values }) {
           {Object.keys(CITIES).map((city) => <option key={city}>{city}</option>)}
         </select>
       </label>
-      <label>
-        Diet
-        <select name="diet" defaultValue={values?.diet}>
-          {DIETS.map((diet) => <option key={diet} value={diet}>{DIET_LABELS[diet]}</option>)}
-        </select>
-      </label>
       <fieldset>
-        <legend>Allergens</legend>
+        <legend>Diet</legend>
+        {DIETS.map((diet) => (
+          <label key={diet} className="chip">
+            <input type="radio" name="diet" value={diet} required defaultChecked={diet === (values?.diet ?? "veg")} />
+            {DIET_LABELS[diet]}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Allergies</legend>
         {ALLERGENS.map((a) => (
-          <label key={a} className="check">
+          <label key={a} className="chip">
             <input type="checkbox" name="allergens" value={a} defaultChecked={values?.allergens.includes(a)} />
             {a.replace("_", " ")}
           </label>

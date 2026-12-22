@@ -1,20 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Output } from "./types";
 
-type Cart = {
-  restaurant_name: string | null;
-  items: { dish_id: string; name: string; quantity: number; line_total: number }[];
-  total: number;
-  eta_minutes: number | null;
-  budget: number;
-  over_budget: boolean;
-  problems: string[];
-};
+type Cart = Output<"view_cart">;
 
 /** Reads the same cart the agent writes to. `version` changes whenever a tool finishes. */
 export function CartPanel({ version }: { version: number }) {
   const [cart, setCart] = useState<Cart | null>(null);
+  const [open, setOpen] = useState(false); // only matters on narrow screens
 
   useEffect(() => {
     const abort = new AbortController();
@@ -25,37 +19,52 @@ export function CartPanel({ version }: { version: number }) {
     return () => abort.abort();
   }, [version]);
 
+  const items = cart?.items ?? [];
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const used = cart ? Math.min(100, (cart.total / cart.budget) * 100) : 0;
+
   return (
-    <aside className="cart" aria-live="polite">
-      <h2>Your cart</h2>
-      {!cart?.items.length ? (
-        <p>Empty</p>
-      ) : (
-        <>
-          <p>
-            <strong>{cart.restaurant_name}</strong>
-          </p>
-          <ul>
-            {cart.items.map((item) => (
-              <li key={item.dish_id}>
-                <span>
-                  {item.quantity} × {item.name}
-                </span>
-                <span>₹{item.line_total}</span>
-              </li>
-            ))}
-          </ul>
-          <p>
-            <strong>Total ₹{cart.total}</strong> · about {cart.eta_minutes} min
-          </p>
-          {cart.over_budget && <p className="error">Over your ₹{cart.budget} budget</p>}
-          {cart.problems.map((problem) => (
-            <p key={problem} className="error">
-              {problem}
+    <aside className={`cart ${open ? "open" : ""}`} aria-live="polite">
+      <button type="button" className="cart-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>🛒 Cart{count > 0 && ` · ${count} item${count > 1 ? "s" : ""}`}</span>
+        <strong>{count > 0 ? `₹${cart!.total}` : "Empty"}</strong>
+      </button>
+      <div className="cart-body">
+        <h2>Your cart</h2>
+        {!cart || items.length === 0 ? (
+          <p className="muted">Nothing yet. Ask Genie for something tasty.</p>
+        ) : (
+          <>
+            <p className="muted">{cart.restaurant_name}</p>
+            <dl className="lines">
+              {items.map((item) => (
+                <div key={item.dish_id}>
+                  <dt>
+                    {item.quantity} × {item.name}
+                  </dt>
+                  <dd>₹{item.line_total}</dd>
+                </div>
+              ))}
+              <div className="total">
+                <dt>Total</dt>
+                <dd>₹{cart.total}</dd>
+              </div>
+            </dl>
+            <div className={`meter ${cart.over_budget ? "over" : ""}`} aria-hidden="true">
+              <span style={{ width: `${used}%` }} />
+            </div>
+            <p className="muted">
+              {cart.over_budget ? `Over your ₹${cart.budget} budget` : `₹${cart.budget - cart.total} left in your budget`}
+              {cart.eta_minutes !== null && ` · about ${cart.eta_minutes} min`}
             </p>
-          ))}
-        </>
-      )}
+            {cart.problems.map((problem) => (
+              <p key={problem} className="notice">
+                {problem}
+              </p>
+            ))}
+          </>
+        )}
+      </div>
     </aside>
   );
 }

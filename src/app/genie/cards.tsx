@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Output } from "./types";
+
+type Dish = Output<"search_restaurants">["restaurants"][number]["dishes"][number];
+
+const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
+/** The green / amber / brown square used on Indian food packaging and menus. */
+const VegMark = ({ type }: { type: Dish["veg_type"] }) => (
+  <span className={`vegmark ${type}`} role="img" aria-label={type === "nonveg" ? "non-vegetarian" : type} />
+);
+
+function DishRow({ dish, onAdd }: { dish: Dish; onAdd?: () => void }) {
+  return (
+    <li className="dish">
+      <VegMark type={dish.veg_type} />
+      <div>
+        <strong>{dish.name}</strong>
+        <small>
+          {rupees(dish.price)}
+          {dish.eta_minutes !== null && ` · ${dish.eta_minutes} min`} · ★ {dish.rating}
+          {dish.spice_level >= 3 && ` · ${dish.spice_level >= 4 ? "Spicy" : "Medium spicy"}`}
+        </small>
+      </div>
+      {onAdd && (
+        <button type="button" className="secondary small" onClick={onAdd} aria-label={`Add ${dish.name}`}>
+          Add
+        </button>
+      )}
+    </li>
+  );
+}
+
+type Ask = (text: string) => void;
+
+export function SearchResults({ result, ask }: { result: Output<"search_restaurants">; ask?: Ask }) {
+  if (result.restaurants.length === 0) return null;
+  return (
+    <div className="results">
+      {result.restaurants.slice(0, 3).map((r) => (
+        <article key={r.restaurant_id} className="card">
+          <header>
+            <h3>{r.name}</h3>
+            <span className="rating">★ {r.rating}</span>
+          </header>
+          <p className="muted">
+            {r.cuisine} · {r.distance_km} km
+          </p>
+          <ul>
+            {r.dishes.slice(0, 3).map((d) => (
+              <DishRow key={d.dish_id} dish={d} onAdd={ask && (() => ask(`Add ${d.name} from ${r.name} to my cart`))} />
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function Menu({ menu, ask }: { menu: Output<"get_menu">; ask?: Ask }) {
+  const canOrder = menu.is_open && menu.delivers_to_you;
+  return (
+    <article className="card">
+      <header>
+        <h3>{menu.name}</h3>
+        <span className="rating">★ {menu.rating}</span>
+      </header>
+      <p className="muted">
+        {menu.cuisine} · {menu.open_hours}
+        {!menu.is_open && " · Closed now"}
+        {!menu.delivers_to_you && ` · Doesn't deliver to you`}
+      </p>
+      <ul className="scroll">
+        {menu.dishes.map((d) => (
+          <DishRow
+            key={d.dish_id}
+            dish={d}
+            onAdd={canOrder && ask ? () => ask(`Add ${d.name} from ${menu.name} to my cart`) : undefined}
+          />
+        ))}
+      </ul>
+      {menu.unavailable_to_you.length > 0 && (
+        <p className="muted">{menu.unavailable_to_you.length} dishes hidden because of your diet or allergies.</p>
+      )}
+    </article>
+  );
+}
+
+function Lines({ items, total }: { items: Output<"view_cart">["items"]; total: number }) {
+  return (
+    <dl className="lines">
+      {items.map((i) => (
+        <div key={i.dish_id}>
+          <dt>
+            {i.quantity} × {i.name}
+          </dt>
+          <dd>{rupees(i.line_total)}</dd>
+        </div>
+      ))}
+      <div className="total">
+        <dt>Total</dt>
+        <dd>{rupees(total)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+export function Preview({ preview }: { preview: Output<"preview_order"> }) {
+  return (
+    <article className="card receipt">
+      <header>
+        <h3>Check your order</h3>
+        <span className="muted">about {preview.eta_minutes} min</span>
+      </header>
+      <p className="muted">
+        {preview.restaurant_name} → {preview.delivery_address}
+      </p>
+      <Lines items={preview.items} total={preview.total} />
+      {preview.requires_high_value_confirmation && (
+        <p className="notice">Large order: above ₹2,000 you&apos;ll be asked to confirm a second time.</p>
+      )}
+      {preview.over_budget && <p className="notice">This is above your usual budget.</p>}
+    </article>
+  );
+}
+
+const STEPS = [
+  ["PLACED", "Placed"],
+  ["ACCEPTED", "Accepted"],
+  ["PREPARING", "Preparing"],
+  ["OUT_FOR_DELIVERY", "On the way"],
+  ["DELIVERED", "Delivered"],
+] as const;
+
+const REFRESH_MS = 5000;
+
+/** An order's progress. It refreshes itself from the API until the order is finished. */
+export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
+  const [order, setOrder] = useState(initial);
+  const finished = order.status === "DELIVERED" || order.status === "CANCELLED";
+
+  useEffect(() => {
+    if (finished) return;
+    const timer = setInterval(async () => {
+      const res = await fetch(`/api/orders/${initial.order_id}`).catch(() => null);
+      if (res?.ok) setOrder(await res.json());
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [initial.order_id, finished]);
+
+  const reached = STEPS.findIndex(([status]) => status === order.status);
+  return (
+    <article className="card">
+      <header>
+        <h3>{order.status === "CANCELLED" ? "Order cancelled" : order.restaurant_name}</h3>
+        {!finished && <span className="muted">{order.minutes_remaining} min left</span>}
+      </header>
+      {order.status !== "CANCELLED" && (
+        <ol className="steps">
+          {STEPS.map(([status, label], i) => (
+            <li key={status} className={i <= reached ? "done" : ""} aria-current={i === reached ? "step" : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
+      <Lines items={order.items} total={order.total} />
+    </article>
+  );
+}

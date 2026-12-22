@@ -76,7 +76,8 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 ## Genie (web chat)
 
 Log in and open `/genie`. It streams replies, shows each tool call (expand one to see its input
-and output) and keeps a live cart beside the chat.
+and output) and keeps a live cart beside the chat. Search results, menus, the order preview and
+order progress appear as cards; an order card refreshes itself every 5 seconds until delivery.
 
 It needs a model: set one of the keys in `.env.example`. The live app uses
 `gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute (one chat turn
@@ -140,3 +141,4 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Genie agent, chat-side yes check, chat UI, tests | Unit tests with a scripted model, type check, production build, requests to a local server |
 | 22 Dec | Claude Code | Runs with Gemini; fixed an order above ₹2,000 needing extra yeses (a re-preview reset the count) | Live-model conversations, unit test for the fix |
 | 22 Dec | Claude Code | Neon database and Vercel deployment | MCP order and Genie chat against the live site |
+| 22 Dec | Claude Code | UI redesign: theme, chat layout, result and order cards, mobile and dark mode | Screenshots and a full order in a headless browser, type check, tests, build |
