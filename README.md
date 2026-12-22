@@ -68,6 +68,16 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 } } }
 ```
 
+## Genie (web chat)
+
+Log in and open `/genie`. It streams replies, shows each tool call (expand one to see its input
+and output) and keeps a live cart beside the chat.
+
+It needs a model: set one of the keys in `.env.example`.
+
+Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
+same tools and rules. It calls the MCP handler in the same process, with no network hop.
+
 ## Commerce API
 
 Same operations and rules as the MCP tools. Send a bearer token, or use the web session.
@@ -93,7 +103,9 @@ Same operations and rules as the MCP tools. Send a bearer token, or use the web 
 - Restaurant descriptions are never returned by search or menus, so text injected into them
   can't reach a model.
 - A confirmation id proves a preview happened, not that a person said yes. MCP clients are told
-  to ask; Genie will check the user's reply itself.
+  to ask. Genie checks in code: `place_order` runs only if the user's replies since that preview
+  are a yes (`src/lib/genie/confirm.ts`).
+- In Genie, an order above ₹2,000 needs two yes replies, whatever the model sends.
 
 Delivery time is preparation time plus 3 minutes per km. Order status is computed from the
 clock (see `SIM_SECONDS_PER_MINUTE` in `.env.example`), and cancelling is possible until
@@ -106,10 +118,11 @@ preparation starts. There are no delivery fees or taxes.
 | M1 Auth and profile | Done |
 | M2 Commerce API | Done |
 | M3 MCP server | Done locally, tested with MCP Inspector |
-| M4 Genie agent | Not started |
-| M5 Guardrails | Done in the API and MCP server; the chat-side "yes" check comes with M4 |
+| M4 Genie agent | Built and tested with a scripted model; not yet run with a real one |
+| M5 Guardrails | Done in the API, MCP server and chat |
 | M6 Evals | Not started |
-| G1–G3 | Not started |
+| G1 Streaming and tool trace | Built; not yet run with a real model |
+| G2–G3 | Not started |
 
 ## AI usage log
 
@@ -117,3 +130,4 @@ preparation starts. There are no delivery fees or taxes.
 |---|---|---|---|
 | 22 Dec | Claude Code | Project setup, database schema, seeding, auth, profile pages, eval token endpoint, tests | Unit tests, type check, end-to-end run of the forms against a local server |
 | 22 Dec | Claude Code | Commerce API, ordering rules, MCP server, tests | Unit and MCP protocol tests, MCP Inspector against a local server |
+| 22 Dec | Claude Code | Genie agent, chat-side yes check, chat UI, tests | Unit tests with a scripted model, type check, production build, requests to a local server |
