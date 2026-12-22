@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.data/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+# Local copy of the challenge page: personal details, not part of the project
+India AI Open*

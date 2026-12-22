@@ -1,0 +1,16 @@
+# Optional: a real Postgres for local development, instead of the embedded PGlite.
+# Start with `docker compose up -d`, then set DATABASE_URL in .env (see .env.example).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy
+      POSTGRES_DB: twiggy
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
