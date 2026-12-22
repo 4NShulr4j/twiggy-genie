@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/session";
 import { ActionForm } from "../action-form";
@@ -12,7 +13,9 @@ export default async function ProfilePage() {
   return (
     <>
       <h1>Hi, {user.name}</h1>
-      <p>{user.email}</p>
+      <p>
+        {user.email} · <Link href="/genie">Order with Genie</Link>
+      </p>
       <ActionForm action={saveProfile} submitLabel="Save profile">
         <ProfileFields values={user.profile} />
       </ActionForm>

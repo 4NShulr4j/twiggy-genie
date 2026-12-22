@@ -7,3 +7,18 @@ input, select, button { font: inherit; padding: 0.5rem; }
 fieldset { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .check { display: flex; align-items: center; gap: 0.35rem; text-transform: capitalize; }
 .error { color: #d33; white-space: pre-line; }
+
+main:has(.genie) { max-width: 60rem; margin-block: 1rem; }
+.genie { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
+@media (max-width: 40rem) { .genie { grid-template-columns: minmax(0, 1fr); } }
+.messages { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+.message p { margin: 0.25rem 0; white-space: pre-wrap; }
+.message.user { justify-self: end; max-width: 85%; padding: 0.25rem 0.75rem; border-radius: 0.75rem; background: color-mix(in srgb, currentColor 10%, transparent); }
+.example { text-align: left; }
+.trace { font-size: 0.85rem; opacity: 0.75; }
+.trace pre { max-height: 14rem; overflow: auto; font-size: 0.75rem; }
+.composer { grid-template-columns: minmax(0, 1fr) auto; margin-block: 0.75rem; }
+.cart { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.5rem; padding: 0 1rem; position: sticky; top: 1rem; }
+.cart h2 { font-size: 1rem; }
+.cart ul { list-style: none; padding: 0; }
+.cart li { display: flex; justify-content: space-between; gap: 0.5rem; }
