@@ -159,6 +159,33 @@ describe("Genie ordering", () => {
   });
 });
 
+describe("a model that never stops calling tools", () => {
+  it("is made to answer on its last step", async () => {
+    const { id } = await newUser();
+    const mcp = await connectTools(id);
+    const usage = {
+      inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+      outputTokens: { total: 1, text: 1, reasoning: undefined },
+    };
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ toolChoice }): Promise<LanguageModelV4GenerateResult> =>
+        toolChoice?.type === "none"
+          ? { content: [{ type: "text", text: "Nothing matches." }], finishReason: { unified: "stop", raw: undefined }, usage, warnings: [] }
+          : {
+              content: [{ type: "tool-call", toolCallId: crypto.randomUUID(), toolName: "view_cart", input: "{}" }],
+              finishReason: { unified: "tool-calls", raw: undefined },
+              usage,
+              warnings: [],
+            },
+    });
+
+    const eater = (await getUser(getDb(), id))!.profile;
+    const agent = createGenie({ model, tools: mcp.tools, eater, history: [] });
+    expect((await agent.generate({ prompt: "dessert" })).text).toBe("Nothing matches.");
+    await mcp.close();
+  });
+});
+
 describe("chat history from the browser", () => {
   it("rejects system messages, files and very long text", async () => {
     const bad = [

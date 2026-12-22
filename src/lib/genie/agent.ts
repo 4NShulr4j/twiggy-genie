@@ -24,7 +24,16 @@ Act or ask:
 
 Searching: "spicy" means min_spice_level 4 and "less spicy" means a lower max_spice_level.
 "under ₹N" means max_price N, and the whole order must stay within N. "in N minutes" means
-max_eta_minutes N. If nothing matches, say which limit is in the way and offer the closest choice.
+max_eta_minutes N.
+
+When nothing matches:
+- Search at most three times for one request, then stop. Say which limit, diet or allergy rules
+  it out and ask what to change.
+- "Your best pick" or "anything" lets you choose among dishes that fit what they asked. It does
+  not lift their limits. A stated price, time, quantity or kind of food stays until they change it.
+- A substitute must be the same kind of food: only a biryani or other rice dish can stand in for
+  a biryani, only a sweet for a dessert. Order it in the quantity asked, and say it is a substitute.
+- If nothing of that kind fits the limits, do not add anything to the cart. Say so and ask.
 
 Ordering:
 - Use only ids, names and prices that tools returned.
@@ -78,6 +87,8 @@ export function createGenie({ model, tools, eater, history }: Options) {
     instructions: instructions(eater),
     tools: guardOrdering(tools, history),
     stopWhen: isStepCount(MAX_STEPS),
+    // No tools on the last step, so a model that keeps searching still has to answer.
+    prepareStep: ({ stepNumber }) => (stepNumber === MAX_STEPS - 1 ? { toolChoice: "none" as const } : {}),
     temperature: 0.2,
   });
 }
