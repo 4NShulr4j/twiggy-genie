@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/session";
 import { ActionForm } from "../action-form";
 import { logout, saveProfile } from "../actions";
 import { ProfileFields } from "../profile-fields";
+import { McpToken } from "./mcp-token";
 
 export default async function ProfilePage() {
   const user = await currentUser();
@@ -15,6 +16,7 @@ export default async function ProfilePage() {
       <ActionForm action={saveProfile} submitLabel="Save profile">
         <ProfileFields values={user.profile} />
       </ActionForm>
+      <McpToken />
       <form action={logout}>
         <button type="submit">Log out</button>
       </form>
