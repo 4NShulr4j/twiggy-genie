@@ -80,8 +80,8 @@ and output) and keeps a live cart beside the chat. Search results, menus, the or
 order progress appear as cards; an order card refreshes itself every 5 seconds until delivery.
 
 It needs a model: set one of the keys in `.env.example`. The live app uses
-`gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute (one chat turn
-takes several), so a burst of messages can be refused; wait a minute and retry.
+`gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute and about 500
+a day (one chat turn takes several). Past that, the chat is refused until the limit resets.
 
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
@@ -89,10 +89,11 @@ same tools and rules. It calls the MCP handler in the same process, with no netw
 ## Evals
 
 `npm run eval` runs the sample intents end to end against the real model, on a throwaway database.
-It needs a model key, stays under the free rate limit and resumes if stopped (`-- --fresh` starts
-over). Full report: [evals/RESULTS.md](evals/RESULTS.md).
+It needs a model key, stays under the free rate limit, stops at once if the API says it is exceeded,
+and resumes if stopped (`-- --fresh` starts
+over). The table is the last complete run: [evals/BASELINE.md](evals/BASELINE.md).
 
-| Measure (22 Dec, `gemini-3.5-flash-lite`, 40 intents) | Result |
+| Measure (22 Dec, before the fixes below, `gemini-3.5-flash-lite`, 40 intents) | Result |
 |---|---|
 | Task success | 37/40 (93%) |
 | Constraint violations | 0 |
@@ -108,6 +109,16 @@ The three failures:
   until its step limit and ended without a reply.
 - **"order from Spice House 7"**: no such restaurant. Genie said so, then picked another when
   the scripted user pushed.
+
+**What changed because of this.** The prompt now says that "your best pick" doesn't lift the
+user's price, quantity or kind of food, and the agent's last step has no tools, so it must reply.
+Tried on their own, the first two requests then behaved correctly: 10 of a rice dish with two
+yeses, and "no dessert fits" with nothing ordered (the scorer still counts that as a failure,
+since no order was placed). A first attempt at the prompt made things worse: the dessert request
+ordered a ₹399 thali, over the ₹150 limit.
+
+The full rerun after the fixes stopped at 12 of 40 when the day's free quota ran out: 11 passed,
+0 violations ([evals/RESULTS.md](evals/RESULTS.md)).
 
 ## Commerce API
 
@@ -166,3 +177,4 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Neon database and Vercel deployment | MCP order and Genie chat against the live site |
 | 22 Dec | Claude Code | UI redesign: theme, chat layout, result and order cards, mobile and dark mode | Screenshots and a full order in a headless browser, type check, tests, build |
 | 22 Dec | Claude Code | Eval script, scoring rules, ARCHITECTURE.md | Unit tests for scoring; full 40-intent run; failures checked against the dataset |
+| 22 Dec | Claude Code | Fixed two eval failures; eval stops on rate limits | Unit test for the step limit, targeted and partial eval runs |
