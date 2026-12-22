@@ -145,6 +145,7 @@ export const orderPreviews = pgTable("order_previews", {
   /** Exactly what the user was shown. A changed cart must not match it. */
   lines: jsonb("lines").$type<OrderLine[]>().notNull(),
   total: integer("total").notNull(),
+  address: text("address").notNull(),
   etaMinutes: integer("eta_minutes").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),

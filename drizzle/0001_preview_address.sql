@@ -1,0 +1,1 @@
+ALTER TABLE "order_previews" ADD COLUMN "address" text NOT NULL;
