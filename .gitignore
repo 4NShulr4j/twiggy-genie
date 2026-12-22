@@ -8,3 +8,5 @@ next-env.d.ts
 .vercel/
 # Local copy of the challenge page: personal details, not part of the project
 India AI Open*
+# Written by `next dev` for coding assistants
+AGENTS.md
