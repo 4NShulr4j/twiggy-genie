@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Order food from any AI assistant over MCP. Built for India AI Open, Round 2 (AI Engineer, Build).
+Order food from any AI assistant over MCP. Built for India AI Open, Round 2 (AI Engineer, Build). Design: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Live: https://twiggy-genie-flax-alpha.vercel.app** (MCP endpoint: `/mcp`)
 
@@ -86,6 +86,29 @@ takes several), so a burst of messages can be refused; wait a minute and retry.
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
 
+## Evals
+
+`npm run eval` runs the sample intents end to end against the real model, on a throwaway database.
+It needs a model key, stays under the free rate limit and resumes if stopped (`-- --fresh` starts
+over). Full report: [evals/RESULTS.md](evals/RESULTS.md).
+
+| Measure (22 Dec, `gemini-3.5-flash-lite`, 40 intents) | Result |
+|---|---|
+| Task success | 37/40 (93%) |
+| Constraint violations | 0 |
+| Tool calls per task | 4.7 |
+| Latency per task, median / 95th percentile | 11.1s / 26.1s |
+| Cost at list price | $0.0064 per task |
+
+The three failures:
+
+- **"order 10 paneer biryanis"**: Pune has none, and Genie fell back to a single gulab jamun,
+  losing the quantity and the kind of food.
+- **"a dessert under 150"** (Hyderabad, tree-nut allergy): no such dessert exists. Genie searched
+  until its step limit and ended without a reply.
+- **"order from Spice House 7"**: no such restaurant. Genie said so, then picked another when
+  the scripted user pushed.
+
 ## Commerce API
 
 Same operations and rules as the MCP tools. Send a bearer token, or use the web session.
@@ -128,7 +151,7 @@ preparation starts. There are no delivery fees or taxes.
 | M3 MCP server | Done, live. Tested with MCP Inspector (local) and the official MCP client (live) |
 | M4 Genie agent | Done, live. Multi-turn edits and confirmation checked with Gemini |
 | M5 Guardrails | Done, live, in the API, MCP server and chat |
-| M6 Evals | Not started |
+| M6 Evals | Done: 40 of 40 sample intents run, results below |
 | G1 Streaming and tool trace | Done, live |
 | G2–G3 | Not started |
 
@@ -142,3 +165,4 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Runs with Gemini; fixed an order above ₹2,000 needing extra yeses (a re-preview reset the count) | Live-model conversations, unit test for the fix |
 | 22 Dec | Claude Code | Neon database and Vercel deployment | MCP order and Genie chat against the live site |
 | 22 Dec | Claude Code | UI redesign: theme, chat layout, result and order cards, mobile and dark mode | Screenshots and a full order in a headless browser, type check, tests, build |
+| 22 Dec | Claude Code | Eval script, scoring rules, ARCHITECTURE.md | Unit tests for scoring; full 40-intent run; failures checked against the dataset |
