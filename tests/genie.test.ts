@@ -21,7 +21,7 @@ const say = (role: "user" | "assistant", text: string): UIMessage => ({
   parts: [{ type: "text", text }],
 });
 
-const previewed = (confirmationId: string): UIMessage => ({
+const previewed = (confirmationId: string, total = 300): UIMessage => ({
   id: crypto.randomUUID(),
   role: "assistant",
   parts: [{
@@ -30,7 +30,7 @@ const previewed = (confirmationId: string): UIMessage => ({
     toolCallId: "preview",
     state: "output-available",
     input: {},
-    output: { confirmation_id: confirmationId },
+    output: { confirmation_id: confirmationId, total },
   }],
 });
 
@@ -74,6 +74,12 @@ describe("yesCount", () => {
     expect(yesCount([...history, previewed("b"), say("user", "yes")], "a")).toBe(0);
   });
 
+  it("keeps a yes when the same order is previewed again, but not when it changed", () => {
+    const again = (total: number) => [...history, say("user", "yes"), previewed("b", total), say("user", "yes")];
+    expect(yesCount(again(300), "b")).toBe(2);
+    expect(yesCount(again(600), "b")).toBe(1);
+  });
+
   it("starts again after any other reply", () => {
     expect(yesCount([...history, say("user", "yes"), say("user", "wait"), say("user", "yes")], "a")).toBe(1);
   });
@@ -102,7 +108,7 @@ describe("Genie ordering", () => {
     expect(total).toBeGreaterThan(2000);
     const input = { confirmation_id: confirmationId, confirm_high_value: true };
     const once = [previewed(confirmationId), say("user", "yes")];
-    expect((await call(once, "place_order", input)).error).toContain("above ₹2000");
+    expect((await call(once, "place_order", input)).error).toContain("needs one more yes");
 
     const twice = [...once, say("assistant", "It is above ₹2,000. Sure?"), say("user", "yes")];
     expect((await call(twice, "place_order", input)).status).toBe("PLACED");

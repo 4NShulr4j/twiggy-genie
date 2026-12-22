@@ -29,24 +29,32 @@ export function isYes(text: string): boolean {
 export const textOf = (message: UIMessage) =>
   message.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
 
-/** The confirmation ids of the previews in one message, oldest first. */
-const previewIds = (message: UIMessage): string[] =>
+/** The previews in one message, oldest first. `order` describes what the user was shown. */
+const previewsIn = (message: UIMessage) =>
   message.parts.flatMap((p) => {
     if (p.type !== "dynamic-tool" || p.toolName !== "preview_order" || p.state !== "output-available") return [];
-    const id = (p.output as { confirmation_id?: unknown } | null)?.confirmation_id;
-    return typeof id === "string" ? [id] : [];
+    const out = (p.output ?? {}) as Record<string, unknown>;
+    if (typeof out.confirmation_id !== "string") return [];
+    const order = JSON.stringify([out.restaurant_name, out.items, out.total, out.delivery_address]);
+    return [{ id: out.confirmation_id, order }];
   });
 
 /**
- * How many times in a row the user has said yes since being shown this preview.
- * Zero if it is not the latest preview, or was only just made in the current turn.
+ * How many times in a row the user has said yes to this order. Zero if the id is
+ * not from the latest preview, or that preview was only made in the current turn.
+ * A repeat preview of the very same order keeps the yeses already given to it;
+ * any change to the order starts again.
  */
 export function yesCount(history: UIMessage[], confirmationId: string): number {
-  const shownAt = history.findLastIndex((m) => m.role === "assistant" && previewIds(m).length > 0);
-  if (shownAt === -1 || previewIds(history[shownAt]!).at(-1) !== confirmationId) return 0;
+  const previews = history.flatMap((message, at) =>
+    message.role === "assistant" ? previewsIn(message).map((p) => ({ ...p, at })) : [],
+  );
+  const latest = previews.at(-1);
+  if (latest?.id !== confirmationId) return 0;
+  const firstShown = previews[previews.findLastIndex((p) => p.order !== latest.order) + 1]!;
 
   let count = 0;
-  for (const message of history.slice(shownAt + 1)) {
+  for (const message of history.slice(firstShown.at + 1)) {
     if (message.role === "user") count = isYes(textOf(message)) ? count + 1 : 0;
   }
   return count;

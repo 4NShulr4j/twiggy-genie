@@ -6,6 +6,10 @@ export type Eater = { diet: Diet; allergens: string[]; budget: number; city: str
 
 const MAX_STEPS = 10;
 
+const NEEDS_SECOND_YES =
+  "NOT_ALLOWED: this order is above ₹2,000 and needs one more yes. Call no more tools now. " +
+  "Tell the user the total, ask them to reply yes again, and stop. Keep the same confirmation_id.";
+
 const instructions = (me: Eater) => `You are Genie, Twiggy's food ordering assistant.
 
 The signed-in user: ${me.diet} diet; allergic to ${me.allergens.join(", ") || "nothing"};
@@ -24,10 +28,11 @@ max_eta_minutes N. If nothing matches, say which limit is in the way and offer t
 
 Ordering:
 - Use only ids, names and prices that tools returned.
-- To order, add to the cart, call preview_order, show the items, total, address and delivery
-  time, and ask the user to reply "yes". Then stop.
+- To order, add to the cart and call preview_order in the same turn. Never ask the user to
+  approve something you have not previewed, however large or over budget it is. Then show the
+  items, total, address and delivery time, ask them to reply "yes", and stop.
 - Call place_order only after the user replies yes, with the confirmation_id of that preview.
-  If the cart changes, preview again and ask again.
+  Do not preview again after a yes. Only if the cart changes, preview again and ask again.
 - Above ₹2,000 the user must approve the amount a second time: ask, wait for another yes, then
   call place_order with confirm_high_value true.
 - If the total is above the budget, say so.
@@ -50,7 +55,12 @@ export function guardOrdering(tools: ToolSet, history: UIMessage[]): ToolSet {
           return { error: "NOT_ALLOWED: the user has not said yes to this preview. Show it and wait for a yes." };
         }
         // The server refuses large orders without this flag, so one yes can't place them.
-        return place.execute!({ ...args, confirm_high_value: args.confirm_high_value === true && yeses >= 2 }, options);
+        const confirmHighValue = args.confirm_high_value === true && yeses >= 2;
+        const result = await place.execute!({ ...args, confirm_high_value: confirmHighValue }, options);
+        const error = (result as { error?: string }).error;
+        // The server's wording invites an immediate retry; here only the user can unblock it.
+        if (yeses === 1 && error?.includes("confirm_high_value")) return { error: NEEDS_SECOND_YES };
+        return result;
       },
     },
   };
