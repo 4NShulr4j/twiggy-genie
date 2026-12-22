@@ -2,10 +2,18 @@
  * Runs the sample intents end to end against the configured model (M6).
  *
  *   npm run eval                  all 40; finished ones are skipped, so it can resume
+ *                                 (it stops at the first "rate limit exceeded" reply)
  *   npm run eval -- --ids 1,5,9   only these
  *   npm run eval -- --fresh       forget earlier results
  */
-import { createAgentUIStream, readUIMessageStream, wrapLanguageModel, type LanguageModel, type UIMessage } from "ai";
+import {
+  APICallError,
+  createAgentUIStream,
+  readUIMessageStream,
+  wrapLanguageModel,
+  type LanguageModel,
+  type UIMessage,
+} from "ai";
 import { eq, inArray } from "drizzle-orm";
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -31,6 +39,9 @@ const PRICE = { input: 0.3, output: 2.5 };
 
 // ---------- A model that waits its turn and counts its tokens ----------
 
+/** A plain Error, so the SDK does not retry it. */
+class RateLimited extends Error {}
+
 const usage = { calls: 0, input: 0, output: 0, waitedMs: 0 };
 const recent: number[] = [];
 
@@ -54,7 +65,10 @@ function metered(model: LanguageModel) {
       wrapStream: async ({ doStream }) => {
         await takeSlot();
         usage.calls += 1;
-        const { stream, ...rest } = await doStream();
+        const { stream, ...rest } = await Promise.resolve(doStream()).catch((error) => {
+          if (APICallError.isInstance(error) && error.statusCode === 429) throw new RateLimited(error.message);
+          throw error;
+        });
         const counter = new TransformStream<any, any>({
           transform(chunk, controller) {
             if (chunk.type === "finish") {
@@ -187,7 +201,7 @@ function report(results: Result[], modelId: string) {
 
 Model \`${modelId}\`, ${n} of ${intents.length} sample intents, last updated ${new Date().toISOString().slice(0, 10)}.
 Produced by \`npm run eval\`; full transcripts are in \`results.jsonl\`.
-
+${n < intents.length ? "\n**This run is partial.** Run \`npm run eval\` again to finish it.\n" : ""}
 | Measure | Result |
 |---|---|
 | Task success | ${passed}/${n} (${Math.round((passed / n) * 100)}%) |
@@ -245,7 +259,8 @@ for (const intent of todo) {
       const message = String((error as Error).message ?? error);
       console.log(`${intent.id} error, attempt ${attempt}: ${message.slice(0, 200)}`);
       // An outage is not a failed task: stop, and run again later to resume.
-      if (attempt === 3 || /PerDay|per day/i.test(message)) {
+      // A rate limit stops the run at once: retrying would use up quota the live app needs.
+      if (error instanceof RateLimited || attempt === 3) {
         console.log("Stopping. Run `npm run eval` again to continue.");
         process.exitCode = 1;
         break;
