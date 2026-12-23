@@ -112,7 +112,7 @@ an empty cart). The eval measures whether this works.
 |---|---|---|
 | One Next.js app, not separate services | One deploy, shared types, less to run | The parts can't scale separately |
 | Order status computed from the clock | No background job, which serverless hosts don't run | Status changes are seen when something asks |
-| Order card polls every 5 seconds | Simple and reliable | Not a push; wasted requests when nothing changed |
+| Order updates over server-sent events; the server re-reads the order every 2 seconds | One-way push over plain HTTP; `EventSource` reconnects by itself | A connection stays open per tracked order, ended at 4 minutes to fit the hosting limit |
 | Search filters in application code | Plain to read and test, and a city has only about 500 dishes | Would need SQL filtering for a real catalogue |
 | Travel time from straight-line distance | No maps service | Ignores roads and traffic |
 | Delivery to the city centre | The dataset gives no address coordinates | ETAs are approximate |

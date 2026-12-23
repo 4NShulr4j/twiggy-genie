@@ -134,20 +134,21 @@ const STEPS = [
   ["DELIVERED", "Delivered"],
 ] as const;
 
-const REFRESH_MS = 5000;
-
-/** An order's progress. It refreshes itself from the API until the order is finished. */
+/** An order's progress. The server pushes each change until the order is finished. */
 export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
   const [order, setOrder] = useState(initial);
   const finished = order.status === "DELIVERED" || order.status === "CANCELLED";
 
   useEffect(() => {
     if (finished) return;
-    const timer = setInterval(async () => {
-      const res = await fetch(`/api/orders/${initial.order_id}`).catch(() => null);
-      if (res?.ok) setOrder(await res.json());
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
+    // EventSource reconnects by itself when the server ends a long stream.
+    const events = new EventSource(`/api/orders/${initial.order_id}/events`);
+    events.onmessage = (event) => {
+      const next = JSON.parse(event.data) as Output<"track_order">;
+      setOrder(next);
+      if (next.status === "DELIVERED" || next.status === "CANCELLED") events.close();
+    };
+    return () => events.close();
   }, [initial.order_id, finished]);
 
   const reached = STEPS.findIndex(([status]) => status === order.status);

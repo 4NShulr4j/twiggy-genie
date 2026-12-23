@@ -13,7 +13,7 @@ const STATUS: Record<CommerceError["code"], number> = {
 };
 
 /** A bearer token if one is sent, otherwise the web session cookie (SameSite=Lax). */
-async function requestUserId(request: Request): Promise<string | null> {
+export async function requestUserId(request: Request): Promise<string | null> {
   const header = request.headers.get("authorization");
   if (header) return userIdForToken(getDb(), header.replace(/^Bearer /i, ""), "api");
   return (await currentUser())?.id ?? null;

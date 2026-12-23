@@ -77,7 +77,7 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 
 Log in and open `/genie`. It streams replies, shows each tool call (expand one to see its input
 and output) and keeps a live cart beside the chat. Search results, menus, the order preview and
-order progress appear as cards; an order card refreshes itself every 5 seconds until delivery.
+order progress appear as cards; the server pushes status changes to an order card until delivery.
 
 It needs a model: set one of the keys in `.env.example`. The live app uses
 `gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute and about 500
@@ -132,6 +132,7 @@ Same operations and rules as the MCP tools. Send a bearer token, or use the web 
 | `POST /api/orders/preview` | Preview, returns `confirmation_id` |
 | `POST /api/orders` | Place, needs `confirmation_id` |
 | `GET /api/orders/{id}` | Track |
+| `GET /api/orders/{id}/events` | Track live (server-sent events) |
 | `POST /api/orders/{id}/cancel` | Cancel |
 
 ## Rules enforced in code
@@ -164,7 +165,8 @@ preparation starts. There are no delivery fees or taxes.
 | M5 Guardrails | Done, live, in the API, MCP server and chat |
 | M6 Evals | Done: 40 of 40 sample intents run, results below |
 | G1 Streaming and tool trace | Done, live |
-| G2–G3 | Not started |
+| G2 Preference memory | Not started |
+| G3 Live order tracking | Done, tested locally (SSE) |
 
 ## AI usage log
 
@@ -178,3 +180,4 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | UI redesign: theme, chat layout, result and order cards, mobile and dark mode | Screenshots and a full order in a headless browser, type check, tests, build |
 | 22 Dec | Claude Code | Eval script, scoring rules, ARCHITECTURE.md | Unit tests for scoring; full 40-intent run; failures checked against the dataset |
 | 22 Dec | Claude Code | Fixed two eval failures; eval stops on rate limits | Unit test for the step limit, targeted and partial eval runs |
+| 24 Dec | Claude Code | Live order tracking over server-sent events (G3) | Unit tests, type check, production build, headless browser run through all five stages with a stubbed chat reply |
