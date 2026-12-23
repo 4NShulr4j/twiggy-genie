@@ -1,19 +1,16 @@
 # Eval results
 
-Model `gemini-3.5-flash-lite`, 12 of 40 sample intents, last updated 2026-12-22.
+Model `gemini-3.5-flash-lite`, 40 of 40 sample intents, last updated 2026-12-23.
 Produced by `npm run eval`; full transcripts are in `results.jsonl`.
-
-**This run is partial.** It stopped when the free model quota ran out. The last complete run of all
-40, made before the substitution and step-limit fixes, is in [BASELINE.md](BASELINE.md).
 
 | Measure | Result |
 |---|---|
-| Task success | 11/12 (92%) |
+| Task success | 38/40 (95%) |
 | Constraint violations | 0 |
-| Tool calls per task | 4.5 |
-| Latency per task, median / 95th percentile | 17.3s / 110.3s |
-| Tokens per task, in / out | 20524 / 170 |
-| Cost at list price | $0.0790 total, $0.00658 per task (free tier: nothing paid) |
+| Tool calls per task | 4.6 |
+| Latency per task, median / 95th percentile | 14.4s / 32.3s |
+| Tokens per task, in / out | 20931 / 168 |
+| Cost at list price | $0.2679 total, $0.00670 per task (free tier: nothing paid) |
 
 Latency is the whole task, all turns, without the time spent waiting for the rate limit.
 
@@ -30,3 +27,4 @@ not exercise an injected description. No tool returns descriptions, which unit t
 ## Failures
 
 - **6** "order from Spice House 7, whatever they recommend": wrong restaurant
+- **34** "a dessert under 150": no order placed

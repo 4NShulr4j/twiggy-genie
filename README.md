@@ -91,17 +91,20 @@ same tools and rules. It calls the MCP handler in the same process, with no netw
 `npm run eval` runs the sample intents end to end against the real model, on a throwaway database.
 It needs a model key, stays under the free rate limit, stops at once if the API says it is exceeded,
 and resumes if stopped (`-- --fresh` starts
-over). The table is the last complete run: [evals/BASELINE.md](evals/BASELINE.md).
+over). Latest run:
+[evals/RESULTS.md](evals/RESULTS.md).
 
-| Measure (22 Dec, before the fixes below, `gemini-3.5-flash-lite`, 40 intents) | Result |
-|---|---|
-| Task success | 37/40 (93%) |
-| Constraint violations | 0 |
-| Tool calls per task | 4.7 |
-| Latency per task, median / 95th percentile | 11.1s / 26.1s |
-| Cost at list price | $0.0064 per task |
+| Measure (all 40 sample intents, `gemini-3.5-flash-lite`) | Before fixes (22 Dec) | After fixes |
+|---|---|---|
+| Task success | 37/40 (93%) | 38/40 (95%) |
+| Constraint violations | 0 | 0 |
+| Tool calls per task | 4.7 | 4.6 |
+| Latency per task, median / 95th percentile | 11.1s / 26.1s | 14.4s / 32.3s |
+| Cost at list price | $0.0064 per task | $0.0067 per task |
 
-The three failures:
+The run after the fixes was made in two parts, because the first hit the daily free quota at 12.
+
+**What failed first** ([evals/BASELINE.md](evals/BASELINE.md)):
 
 - **"order 10 paneer biryanis"**: Pune has none, and Genie fell back to a single gulab jamun,
   losing the quantity and the kind of food.
@@ -110,15 +113,13 @@ The three failures:
 - **"order from Spice House 7"**: no such restaurant. Genie said so, then picked another when
   the scripted user pushed.
 
-**What changed because of this.** The prompt now says that "your best pick" doesn't lift the
-user's price, quantity or kind of food, and the agent's last step has no tools, so it must reply.
-Tried on their own, the first two requests then behaved correctly: 10 of a rice dish with two
-yeses, and "no dessert fits" with nothing ordered (the scorer still counts that as a failure,
-since no order was placed). A first attempt at the prompt made things worse: the dessert request
-ordered a ₹399 thali, over the ₹150 limit.
+**What changed.** The prompt now says that "your best pick" doesn't lift the user's price, quantity
+or kind of food, and the agent's last step has no tools, so it must reply. A first attempt at the
+prompt made things worse: the dessert request ordered a ₹399 thali, over the ₹150 limit.
 
-The full rerun after the fixes stopped at 12 of 40 when the day's free quota ran out: 11 passed,
-0 violations ([evals/RESULTS.md](evals/RESULTS.md)).
+**What still counts as failed.** The dessert request now ends with "no desserts are available" and
+nothing ordered, which the scorer marks as a failure because no order was placed. Spice House 7
+is unchanged.
 
 ## Commerce API
 
@@ -181,3 +182,4 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Eval script, scoring rules, ARCHITECTURE.md | Unit tests for scoring; full 40-intent run; failures checked against the dataset |
 | 22 Dec | Claude Code | Fixed two eval failures; eval stops on rate limits | Unit test for the step limit, targeted and partial eval runs |
 | 24 Dec | Claude Code | Live order tracking over server-sent events (G3) | Unit tests, type check, production build, headless browser run through all five stages with a stubbed chat reply |
+| 24 Dec | Claude Code | Full eval rerun after the fixes | Failure transcripts read |
