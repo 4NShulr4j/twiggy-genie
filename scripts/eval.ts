@@ -3,6 +3,7 @@
  *
  *   npm run eval                  all 40; finished ones are skipped, so it can resume
  *                                 (it stops at the first "rate limit exceeded" reply)
+ *   GENIE_MODEL=<id> npm run eval  finish the remaining intents on another model
  *   npm run eval -- --ids 1,5,9   only these
  *   npm run eval -- --fresh       forget earlier results
  */
@@ -34,7 +35,8 @@ const RESULTS = "evals/results.jsonl";
 const CALLS_PER_MINUTE = 12; // under Gemini's free limit of 15
 const MAX_TURNS = 5;
 const FOLLOW_UP = "Go with your best pick and show me the order.";
-// US dollars per million tokens: list price of gemini-3.5-flash-lite.
+// US dollars per million tokens: list price. Cost is reported for this model's tasks only.
+const PRICED_MODEL = "gemini-3.5-flash-lite";
 const PRICE = { input: 0.3, output: 2.5 };
 
 // ---------- A model that waits its turn and counts its tokens ----------
@@ -189,17 +191,39 @@ type Result = Awaited<ReturnType<typeof runIntent>> & { model: string };
 const load = (): Result[] =>
   existsSync(RESULTS) ? readFileSync(RESULTS, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
 
-function report(results: Result[], modelId: string) {
+function report(results: Result[]) {
   const n = results.length;
   const sum = (f: (r: Result) => number) => results.reduce((total, r) => total + f(r), 0);
   const passed = results.filter((r) => !r.failure).length;
   const times = results.map((r) => r.seconds).sort((a, b) => a - b);
-  const cost = (sum((r) => r.inputTokens) * PRICE.input + sum((r) => r.outputTokens) * PRICE.output) / 1e6;
+  const priced = results.filter((r) => r.model === PRICED_MODEL);
+  const cost = priced.reduce((t, r) => t + r.inputTokens * PRICE.input + r.outputTokens * PRICE.output, 0) / 1e6;
+  const costText = priced.length
+    ? `$${cost.toFixed(4)} total, $${(cost / priced.length).toFixed(5)} per task`
+    : "none run";
   const failed = results.filter((r) => r.failure);
+  const models = [...new Set(results.map((r) => r.model))];
+  const byModel = models.map((m) => {
+    const own = results.filter((r) => r.model === m);
+    const ok = own.filter((r) => !r.failure).length;
+    return `| ${m} | ${own.length} | ${ok} | ${own.reduce((t, r) => t + r.violations.length, 0)} |`;
+  });
+  const mixed =
+    models.length > 1
+      ? [
+          "The free quota of one model ran out, so another finished the run. Read the totals with that in mind.",
+          "",
+          "| Model | Tasks | Passed | Violations |",
+          "|---|---|---|---|",
+          ...byModel,
+          "",
+          "",
+        ].join("\n")
+      : "";
 
   return `# Eval results
 
-Model \`${modelId}\`, ${n} of ${intents.length} sample intents, last updated ${new Date().toISOString().slice(0, 10)}.
+Run on ${models.join(", ")}: ${n} of ${intents.length} sample intents, last updated ${new Date().toISOString().slice(0, 10)}.
 Produced by \`npm run eval\`; full transcripts are in \`results.jsonl\`.
 ${n < intents.length ? "\n**This run is partial.** Run \`npm run eval\` again to finish it.\n" : ""}
 | Measure | Result |
@@ -209,9 +233,9 @@ ${n < intents.length ? "\n**This run is partial.** Run \`npm run eval\` again to
 | Tool calls per task | ${(sum((r) => r.toolCalls) / n).toFixed(1)} |
 | Latency per task, median / 95th percentile | ${times[Math.floor(n / 2)]!.toFixed(1)}s / ${times[Math.ceil(n * 0.95) - 1]!.toFixed(1)}s |
 | Tokens per task, in / out | ${Math.round(sum((r) => r.inputTokens) / n)} / ${Math.round(sum((r) => r.outputTokens) / n)} |
-| Cost at list price | $${cost.toFixed(4)} total, $${(cost / n).toFixed(5)} per task (free tier: nothing paid) |
+| Cost at list price, ${PRICED_MODEL} tasks | ${costText} (free tier: nothing paid) |
 
-Latency is the whole task, all turns, without the time spent waiting for the rate limit.
+${mixed}Latency is the whole task, all turns, without the time spent waiting for the rate limit.
 
 ## How a task is judged
 
@@ -245,7 +269,7 @@ await seedCatalogue(getDb());
 
 if (values.fresh) rmSync(RESULTS, { force: true });
 const wanted = values.ids?.split(",").map(Number);
-const done = new Set(load().filter((r) => r.model === modelId).map((r) => r.id));
+const done = new Set(load().map((r) => r.id));
 const todo = (intents as Intent[]).filter((i) => (wanted ? wanted.includes(i.id) : !done.has(i.id)));
 
 for (const intent of todo) {
@@ -272,6 +296,6 @@ for (const intent of todo) {
 }
 
 // If an intent was run again, its latest result counts.
-const latest = new Map(load().filter((r) => r.model === modelId).map((r) => [r.id, r]));
-if (latest.size > 0) writeFileSync("evals/RESULTS.md", report([...latest.values()].sort((a, b) => a.id - b.id), modelId));
+const latest = new Map(load().map((r) => [r.id, r]));
+if (latest.size > 0) writeFileSync("evals/RESULTS.md", report([...latest.values()].sort((a, b) => a.id - b.id)));
 await closeDb();

@@ -103,15 +103,16 @@ and resumes if stopped (`-- --fresh` starts
 over). Latest run:
 [evals/RESULTS.md](evals/RESULTS.md).
 
-| Measure (all 40 sample intents, `gemini-3.5-flash-lite`) | Before fixes (22 Dec) | After fixes |
-|---|---|---|
-| Task success | 37/40 (93%) | 38/40 (95%) |
-| Constraint violations | 0 | 0 |
-| Tool calls per task | 4.7 | 4.6 |
-| Latency per task, median / 95th percentile | 11.1s / 26.1s | 14.4s / 32.3s |
-| Cost at list price | $0.0064 per task | $0.0067 per task |
+| Measure (all 40 sample intents, `gemini-3.5-flash-lite`) | Before fixes (22 Dec) | After fixes | Current code (24 Dec) |
+|---|---|---|---|
+| Task success | 37/40 (93%) | 38/40 (95%) | 37/40 (93%) |
+| Constraint violations | 0 | 0 | 0 |
+| Tool calls per task | 4.7 | 4.6 | 4.7 |
+| Latency per task, median / 95th percentile | 11.1s / 26.1s | 14.4s / 32.3s | 9.9s / 23.3s |
+| Cost at list price | $0.0064 per task | $0.0067 per task | $0.0078 per task |
 
-The run after the fixes was made in two parts, because the first hit the daily free quota at 12.
+The 24 Dec run is on the code with the newer features (cart buttons, one-off address, profile
+suggestions). A longer prompt and one more tool are the likely reason it costs more per task.
 
 **What failed first** ([evals/BASELINE.md](evals/BASELINE.md)):
 
@@ -126,9 +127,15 @@ The run after the fixes was made in two parts, because the first hit the daily f
 or kind of food, and the agent's last step has no tools, so it must reply. A first attempt at the
 prompt made things worse: the dessert request ordered a ₹399 thali, over the ₹150 limit.
 
-**What still counts as failed.** The dessert request now ends with "no desserts are available" and
-nothing ordered, which the scorer marks as a failure because no order was placed. Spice House 7
-is unchanged.
+**What still counts as failed.** Three tasks in the latest run:
+
+- Two "a dessert under 150" requests (Mumbai and Hyderabad, tree-nut allergy). No dessert fits
+  either, so Genie says so and orders nothing, which the scorer counts as "no order placed".
+- "order from Spice House 7", which is not in the dataset.
+
+The earlier 38/40 is not better behaviour: there, the Mumbai request "passed" because Genie ordered
+pani puri instead of a dessert, which breaks its own substitution rule. The scorer doesn't check the
+kind of food, and results vary between runs.
 
 ## Commerce API
 
@@ -196,3 +203,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | Address and budget changes from chat, with a Save button | Unit tests, type check, build, headless browser run with a stubbed chat reply |
 | 24 Dec | Claude Code | One-off delivery address for a single order | Unit tests, type check, build |
 | 24 Dec | Claude Code | Orders page, chat kept across pages | Unit tests, type check, build, headless browser run |
+| 24 Dec | Claude Code | Full eval run on the current code | Failures checked against the dataset |
