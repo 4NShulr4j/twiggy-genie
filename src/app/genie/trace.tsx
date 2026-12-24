@@ -11,6 +11,7 @@ const LABELS: Record<string, [string, string]> = {
   place_order: ["Placing order", "Placed order"],
   track_order: ["Tracking order", "Tracked order"],
   cancel_order: ["Cancelling order", "Cancelled order"],
+  propose_profile_change: ["Preparing a profile change", "Suggested a profile change"],
 };
 
 /** The error text of a tool call the server refused, if it was refused. */

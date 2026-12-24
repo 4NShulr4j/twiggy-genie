@@ -2,8 +2,10 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import { Menu, OrderStatus, Preview, SearchResults } from "./cards";
+import type { ProfileChange } from "@/lib/users";
+import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
 import { refusalOf, ToolCall } from "./trace";
 import type { Output } from "./types";
@@ -36,6 +38,7 @@ const CARD_OF: Record<string, string> = {
   place_order: "order",
   track_order: "order",
   cancel_order: "order",
+  propose_profile_change: "profile",
 };
 
 /** A model may call a tool twice in one reply; only the last result of each kind gets a card. */
@@ -47,14 +50,22 @@ function cardsToShow(message: UIMessage): Set<string> {
   return new Set(last.values());
 }
 
-function Card({ part, ask }: { part: DynamicToolUIPart & { state: "output-available" }; ask: (text: string) => void }) {
+type CardProps = {
+  part: DynamicToolUIPart & { state: "output-available" };
+  add: (dishId: string) => Promise<boolean>;
+  onProfileSaved: () => void;
+};
+
+function Card({ part, add, onProfileSaved }: CardProps) {
   switch (CARD_OF[part.toolName]) {
     case "search":
-      return <SearchResults result={part.output as Output<"search_restaurants">} ask={ask} />;
+      return <SearchResults result={part.output as Output<"search_restaurants">} add={add} />;
     case "menu":
-      return <Menu menu={part.output as Output<"get_menu">} ask={ask} />;
+      return <Menu menu={part.output as Output<"get_menu">} add={add} />;
     case "preview":
       return <Preview preview={part.output as Output<"preview_order">} />;
+    case "profile":
+      return <ProfileChangeCard change={part.output as ProfileChange} onSaved={onProfileSaved} />;
     default:
       return <OrderStatus initial={part.output as Output<"track_order">} />;
   }
@@ -74,7 +85,11 @@ export function Chat({ name }: { name: string }) {
   });
   const [input, setInput] = useState("");
   const busy = status === "submitted" || status === "streaming";
-  const pending = busy ? null : pendingPreview(messages);
+  // Changes made with the buttons go straight to the cart, without the model. A preview
+  // from before such a change no longer matches the cart, so it isn't offered.
+  const [edits, setEdits] = useState({ count: 0, after: 0 });
+  const [cartError, setCartError] = useState("");
+  const pending = busy ? null : pendingPreview(messages.slice(edits.after));
 
   const finishedTools = messages
     .flatMap((m) => m.parts)
@@ -87,9 +102,42 @@ export function Chat({ name }: { name: string }) {
     if (following.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [messages, status, pending]);
 
+  async function changeCart(method: "POST" | "PATCH", body: object) {
+    const request = (extra = {}) =>
+      fetch("/api/cart", { method, body: JSON.stringify({ ...body, ...extra }) });
+    setCartError("");
+    try {
+      let res = await request();
+      // Adding from another restaurant: the only conflict, and it needs the user's yes.
+      if (method === "POST" && res.status === 409) {
+        if (!window.confirm("Your cart has dishes from another restaurant. Empty it and add this one?")) return false;
+        res = await request({ replace_cart: true });
+      }
+      if (!res.ok) {
+        setCartError(((await res.json()) as { error: string }).error);
+        return false;
+      }
+      setEdits(({ count }) => ({ count: count + 1, after: messages.length }));
+      return true;
+    } catch {
+      setCartError("Couldn't update the cart. Try again.");
+      return false;
+    }
+  }
+
+  const add = (dishId: string) => changeCart("POST", { dish_id: dishId });
+
+  // Refreshes the chips and the cart's budget, and drops a preview for the old address.
+  const router = useRouter();
+  function profileSaved() {
+    setEdits(({ count }) => ({ count: count + 1, after: messages.length }));
+    router.refresh();
+  }
+
   function send(text: string) {
     if (!text.trim() || busy) return;
     following.current = true;
+    setCartError("");
     void sendMessage({ text });
     setInput("");
   }
@@ -133,7 +181,7 @@ export function Chat({ name }: { name: string }) {
                     return (
                       <div key={part.toolCallId} className="step">
                         <ToolCall part={part} />
-                        {succeeded(part) && cards.has(part.toolCallId) && <Card part={part} ask={send} />}
+                        {succeeded(part) && cards.has(part.toolCallId) && <Card part={part} add={add} onProfileSaved={profileSaved} />}
                       </div>
                     );
                   })}
@@ -150,6 +198,7 @@ export function Chat({ name }: { name: string }) {
         </div>
 
         <div className="dock column">
+          {cartError && <p className="notice" role="alert">{cartError}</p>}
           {pending && (
             <div className="confirm">
               <span>
@@ -183,7 +232,12 @@ export function Chat({ name }: { name: string }) {
           </form>
         </div>
       </section>
-      <CartPanel version={finishedTools} />
+      <CartPanel
+        version={finishedTools + edits.count}
+        // Asks Genie, so the preview and the "yes" check work as they do when typed.
+        review={busy || pending ? undefined : () => send("Show me the order preview for my cart")}
+        setQuantity={(dishId, quantity) => void changeCart("PATCH", { dish_id: dishId, quantity })}
+      />
     </div>
   );
 }

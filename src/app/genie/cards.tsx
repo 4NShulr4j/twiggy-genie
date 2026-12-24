@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ProfileChange } from "@/lib/users";
+import { saveProfileChange } from "../actions";
 import type { Output } from "./types";
 
 type Dish = Output<"search_restaurants">["restaurants"][number]["dishes"][number];
@@ -12,7 +14,14 @@ const VegMark = ({ type }: { type: Dish["veg_type"] }) => (
   <span className={`vegmark ${type}`} role="img" aria-label={type === "nonveg" ? "non-vegetarian" : type} />
 );
 
-function DishRow({ dish, onAdd }: { dish: Dish; onAdd?: () => void }) {
+function DishRow({ dish, onAdd }: { dish: Dish; onAdd?: () => Promise<boolean> }) {
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), ADDED_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [added]);
+
   return (
     <li className="dish">
       <VegMark type={dish.veg_type} />
@@ -25,17 +34,25 @@ function DishRow({ dish, onAdd }: { dish: Dish; onAdd?: () => void }) {
         </small>
       </div>
       {onAdd && (
-        <button type="button" className="secondary small" onClick={onAdd} aria-label={`Add ${dish.name}`}>
-          Add
+        <button
+          type="button"
+          className="secondary small"
+          onClick={async () => setAdded(await onAdd())}
+          aria-label={`Add ${dish.name}`}
+        >
+          <span role="status">{added ? "Added ✓" : "Add"}</span>
         </button>
       )}
     </li>
   );
 }
 
-type Ask = (text: string) => void;
+/** Puts a dish in the cart; false if it wasn't added. */
+type Add = (dishId: string) => Promise<boolean>;
 
-export function SearchResults({ result, ask }: { result: Output<"search_restaurants">; ask?: Ask }) {
+const ADDED_NOTE_MS = 2000;
+
+export function SearchResults({ result, add }: { result: Output<"search_restaurants">; add?: Add }) {
   if (result.restaurants.length === 0) return null;
   return (
     <div className="results">
@@ -50,7 +67,7 @@ export function SearchResults({ result, ask }: { result: Output<"search_restaura
           </p>
           <ul>
             {r.dishes.slice(0, 3).map((d) => (
-              <DishRow key={d.dish_id} dish={d} onAdd={ask && (() => ask(`Add ${d.name} from ${r.name} to my cart`))} />
+              <DishRow key={d.dish_id} dish={d} onAdd={add && (() => add(d.dish_id))} />
             ))}
           </ul>
         </article>
@@ -59,7 +76,7 @@ export function SearchResults({ result, ask }: { result: Output<"search_restaura
   );
 }
 
-export function Menu({ menu, ask }: { menu: Output<"get_menu">; ask?: Ask }) {
+export function Menu({ menu, add }: { menu: Output<"get_menu">; add?: Add }) {
   const canOrder = menu.is_open && menu.delivers_to_you;
   return (
     <article className="card">
@@ -77,7 +94,7 @@ export function Menu({ menu, ask }: { menu: Output<"get_menu">; ask?: Ask }) {
           <DishRow
             key={d.dish_id}
             dish={d}
-            onAdd={canOrder && ask ? () => ask(`Add ${d.name} from ${menu.name} to my cart`) : undefined}
+            onAdd={canOrder && add ? () => add(d.dish_id) : undefined}
           />
         ))}
       </ul>
@@ -168,6 +185,38 @@ export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
         </ol>
       )}
       <Lines items={order.items} total={order.total} />
+    </article>
+  );
+}
+
+/** A change Genie suggests. Only the Save button applies it. */
+export function ProfileChangeCard({ change, onSaved }: { change: ProfileChange; onSaved: () => void }) {
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState("");
+
+  async function save() {
+    setState("saving");
+    setError("");
+    const result = await saveProfileChange(change).catch(() => ({ error: "Couldn't save. Try again.", saved: false }));
+    if (!result.saved) {
+      setError(result.error ?? "");
+      return setState("idle");
+    }
+    setState("saved");
+    onSaved();
+  }
+
+  return (
+    <article className="card receipt">
+      <header>
+        <h3>Update your profile?</h3>
+      </header>
+      {change.address !== undefined && <p>Deliver to: {change.address}</p>}
+      {change.budget !== undefined && <p>Default budget: {rupees(change.budget)}</p>}
+      {error && <p className="notice" role="alert">{error}</p>}
+      <button type="button" disabled={state !== "idle"} onClick={() => void save()}>
+        {state === "saved" ? "Saved ✓" : state === "saving" ? "Saving…" : "Save"}
+      </button>
     </article>
   );
 }

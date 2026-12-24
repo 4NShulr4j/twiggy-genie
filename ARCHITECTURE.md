@@ -28,6 +28,10 @@ The MCP tools and the REST API are thin layers over one list, so a rule can't ho
 be missing from the other. Genie is an MCP client of the same server: it has no private way into
 the data. It calls the handler in the same process, which saves a network hop and a token.
 
+Genie has one tool of its own, `propose_profile_change`, for the address and default budget. It
+writes nothing: it shows a card, and the Save button applies the change. Diet, allergies and city
+can't be changed from chat, so no message or injected text can weaken the food rules.
+
 ## Data model
 
 ```mermaid

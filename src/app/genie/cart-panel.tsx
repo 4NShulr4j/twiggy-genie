@@ -6,7 +6,15 @@ import type { Output } from "./types";
 type Cart = Output<"view_cart">;
 
 /** Reads the same cart the agent writes to. `version` changes whenever a tool finishes. */
-export function CartPanel({ version }: { version: number }) {
+export function CartPanel({
+  version,
+  setQuantity,
+  review,
+}: {
+  version: number;
+  review?: () => void;
+  setQuantity: (dishId: string, quantity: number) => void;
+}) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [open, setOpen] = useState(false); // only matters on narrow screens
 
@@ -40,7 +48,24 @@ export function CartPanel({ version }: { version: number }) {
               {items.map((item) => (
                 <div key={item.dish_id}>
                   <dt>
-                    {item.quantity} × {item.name}
+                    {item.name}
+                    <span className="stepper">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
+                        aria-label={item.quantity === 1 ? `Remove ${item.name}` : `One less ${item.name}`}
+                      >
+                        −
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
+                        aria-label={`One more ${item.name}`}
+                      >
+                        +
+                      </button>
+                    </span>
                   </dt>
                   <dd>₹{item.line_total}</dd>
                 </div>
@@ -62,6 +87,19 @@ export function CartPanel({ version }: { version: number }) {
                 {problem}
               </p>
             ))}
+            {cart.problems.length === 0 && (
+              <button
+                type="button"
+                className="review"
+                disabled={!review}
+                onClick={() => {
+                  setOpen(false);
+                  review?.();
+                }}
+              >
+                Review order
+              </button>
+            )}
           </>
         )}
       </div>

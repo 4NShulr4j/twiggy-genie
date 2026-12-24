@@ -38,6 +38,19 @@ export const profileSchema = dietProfileSchema.extend({
   address: z.string().trim().min(5, "Enter a delivery address").max(300),
 });
 
+/**
+ * What the chat may change, after the user presses Save. Strict, so a request that
+ * also names diet, allergies or city is rejected, not quietly trimmed.
+ */
+export const profileChangeSchema = z
+  .strictObject({
+    address: profileSchema.shape.address.optional(),
+    budget: z.number().int().positive().max(100_000).optional(),
+  })
+  .refine((c) => c.address !== undefined || c.budget !== undefined, "Nothing to change.");
+
+export type ProfileChange = z.output<typeof profileChangeSchema>;
+
 const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email"));
 
 export const signupSchema = profileSchema.extend({
@@ -90,6 +103,10 @@ export async function getUser(db: Db, userId: string) {
 
 export async function updateProfile(db: Db, userId: string, input: ProfileInput): Promise<void> {
   await db.update(profiles).set(toRow(input)).where(eq(profiles.userId, userId));
+}
+
+export async function changeProfile(db: Db, userId: string, change: ProfileChange): Promise<void> {
+  await db.update(profiles).set(change).where(eq(profiles.userId, userId));
 }
 
 /** A fresh, password-less user for automated tests, with its MCP bearer token. */

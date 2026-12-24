@@ -7,7 +7,8 @@ import { createGenie, guardOrdering } from "@/lib/genie/agent";
 import { isYes, yesCount } from "@/lib/genie/confirm";
 import { parseHistory } from "@/lib/genie/history";
 import { connectTools } from "@/lib/genie/mcp-tools";
-import { getUser } from "@/lib/users";
+import { proposeProfileChange } from "@/lib/genie/profile-change";
+import { changeProfile, getUser, profileChangeSchema } from "@/lib/users";
 import { newUser, setupCatalogue } from "./helpers";
 
 let data: Awaited<ReturnType<typeof setupCatalogue>>;
@@ -183,6 +184,32 @@ describe("a model that never stops calling tools", () => {
     const agent = createGenie({ model, tools: mcp.tools, eater, history: [] });
     expect((await agent.generate({ prompt: "dessert" })).text).toBe("Nothing matches.");
     await mcp.close();
+  });
+});
+
+describe("profile changes from the chat", () => {
+  const propose = async (input: object) =>
+    (await proposeProfileChange.execute!(input, { toolCallId: "t", messages: [], context: {} })) as object;
+
+  it("only suggests: nothing is saved by the tool", async () => {
+    const { id } = await newUser();
+    const before = (await getUser(getDb(), id))!.profile;
+    expect(await propose({ address: "12 MG Road, Bengaluru" })).toEqual({ address: "12 MG Road, Bengaluru" });
+    expect((await getUser(getDb(), id))!.profile).toEqual(before);
+  });
+
+  it("refuses diet, allergies and city", async () => {
+    for (const change of [{ diet: "nonveg" }, { allergens: [] }, { city: "Pune" }, { budget: 900, allergens: [] }]) {
+      expect(await propose(change)).toHaveProperty("error");
+      expect(profileChangeSchema.safeParse(change).success).toBe(false);
+    }
+  });
+
+  it("changes only the fields that were given", async () => {
+    const { id } = await newUser({ allergens: ["peanut"] });
+    const before = (await getUser(getDb(), id))!.profile;
+    await changeProfile(getDb(), id, { budget: 900 });
+    expect((await getUser(getDb(), id))!.profile).toEqual({ ...before, budget: 900 });
   });
 });
 

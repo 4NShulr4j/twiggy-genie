@@ -5,7 +5,17 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { issueToken } from "@/lib/auth";
 import { currentUser, endSession, startSession } from "@/lib/session";
-import { checkLogin, loginSchema, profileSchema, registerUser, signupSchema, updateProfile } from "@/lib/users";
+import {
+  changeProfile,
+  checkLogin,
+  loginSchema,
+  profileChangeSchema,
+  profileSchema,
+  registerUser,
+  signupSchema,
+  updateProfile,
+  type ProfileChange,
+} from "@/lib/users";
 
 export type FormState = { error?: string; saved?: boolean };
 
@@ -37,6 +47,16 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   const parsed = profileSchema.safeParse(fields(form));
   if (!parsed.success) return { error: z.prettifyError(parsed.error) };
   await updateProfile(getDb(), user.id, parsed.data);
+  return { saved: true };
+}
+
+/** The Save button on Genie's change card. */
+export async function saveProfileChange(change: ProfileChange): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const parsed = profileChangeSchema.safeParse(change);
+  if (!parsed.success) return { error: z.prettifyError(parsed.error) };
+  await changeProfile(getDb(), user.id, parsed.data);
   return { saved: true };
 }
 
