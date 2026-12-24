@@ -189,7 +189,7 @@ export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
         {!finished && <span className="muted">{order.minutes_remaining} min left</span>}
       </header>
       {order.status !== "CANCELLED" && (
-        <ol className="steps">
+        <ol className={`steps ${finished ? "" : "live"}`}>
           {STEPS.map(([status, label], i) => (
             <li key={status} className={i <= reached ? "done" : ""} aria-current={i === reached ? "step" : undefined}>
               {label}

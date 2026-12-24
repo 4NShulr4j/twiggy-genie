@@ -35,7 +35,7 @@ export function CartPanel({
     <aside className={`cart ${open ? "open" : ""}`} aria-live="polite">
       <button type="button" className="cart-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>🛒 Cart{count > 0 && ` · ${count} item${count > 1 ? "s" : ""}`}</span>
-        <strong>{count > 0 ? `₹${cart!.total}` : "Empty"}</strong>
+        <strong key={cart?.total} className="bump">{count > 0 ? `₹${cart!.total}` : "Empty"}</strong>
       </button>
       <div className="cart-body">
         <h2>Your cart</h2>
@@ -72,7 +72,9 @@ export function CartPanel({
               ))}
               <div className="total">
                 <dt>Total</dt>
-                <dd>₹{cart.total}</dd>
+                <dd key={cart.total} className="bump">
+                  ₹{cart.total}
+                </dd>
               </div>
             </dl>
             <div className={`meter ${cart.over_budget ? "over" : ""}`} aria-hidden="true">

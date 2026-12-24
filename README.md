@@ -205,3 +205,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | Orders page, chat kept across pages | Unit tests, type check, build, headless browser run |
 | 24 Dec | Claude Code | Full eval run on the current code | Failures checked against the dataset |
 | 24 Dec | Claude Code | "Your usual" from past orders (G2) | Unit tests, type check, build |
+| 24 Dec | Claude Code | Quick replies and motion, restaurant cards that follow the reply, fixed the missing confirm button after New chat | Unit tests, type check, build, headless browser run; one live-model query for the cards |

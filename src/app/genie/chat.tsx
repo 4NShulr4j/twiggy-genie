@@ -8,6 +8,7 @@ import type { Usual } from "@/lib/commerce/usuals";
 import type { ProfileChange } from "@/lib/users";
 import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
+import { suggestions } from "./suggestions";
 import { refusalOf, ToolCall } from "./trace";
 import type { Output } from "./types";
 
@@ -42,12 +43,26 @@ const CARD_OF: Record<string, string> = {
   propose_profile_change: "profile",
 };
 
+/** One-tap follow-ups, chosen by what the last reply showed. */
+function quickReplies(message: UIMessage | undefined): string[] {
+  if (message?.role !== "assistant") return [];
+  const shown = new Set(message.parts.filter(succeeded).map((p) => CARD_OF[p.toolName]));
+  if (shown.has("order")) return ["Where is my order?"];
+  if (shown.has("preview")) return []; // the confirm bar asks for the answer
+  if (shown.has("search") || shown.has("menu")) return ["Something cheaper", "Less spicy", "Faster delivery"];
+  return [];
+}
+
 /** A model may call a tool twice in one reply; only the last result of each kind gets a card. */
 function cardsToShow(message: UIMessage): Set<string> {
   const last = new Map<string, string>();
   for (const part of message.parts) {
     if (succeeded(part) && CARD_OF[part.toolName]) last.set(CARD_OF[part.toolName]!, part.toolCallId);
   }
+  // Search cards are chosen from the whole reply, not simply the last search.
+  last.delete("search");
+  const search = suggestions(message);
+  if (search) last.set("search", search.toolCallId);
   return new Set(last.values());
 }
 
@@ -159,6 +174,13 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
     router.refresh();
   }
 
+  function newChat() {
+    setMessages([]);
+    // "after" is a position in the old chat; left as it was, it would hide every new preview.
+    setEdits(({ count }) => ({ count, after: 0 }));
+    setCartError("");
+  }
+
   function send(text: string) {
     if (!text.trim() || busy) return;
     following.current = true;
@@ -167,12 +189,18 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
     setInput("");
   }
 
+  const replies = busy || pending ? [] : quickReplies(messages.at(-1));
   const lastPart = messages.at(-1)?.parts.at(-1);
   const thinking = busy && !(lastPart?.type === "text" && lastPart.text);
 
   return (
     <div className="genie">
       <section className="thread">
+        <div className="thread-bar">
+          <button type="button" className="new-chat small" disabled={busy || messages.length === 0} onClick={newChat}>
+            <span aria-hidden="true">＋</span> New chat
+          </button>
+        </div>
         <div
           className="scroller"
           ref={scroller}
@@ -182,11 +210,6 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
           }}
         >
           <div className="column">
-            {messages.length > 0 && !busy && (
-              <button type="button" className="secondary small new-chat" onClick={() => setMessages([])}>
-                New chat
-              </button>
-            )}
             {messages.length === 0 && (
               <div className="welcome">
                 <h1>What are you craving, {name}?</h1>
@@ -213,6 +236,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
             )}
             {messages.map((message) => {
               const cards = cardsToShow(message);
+              const search = suggestions(message);
               return (
                 <div key={message.id} className={`message ${message.role}`}>
                   {message.parts.map((part, i) => {
@@ -221,13 +245,26 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
                     return (
                       <div key={part.toolCallId} className="step">
                         <ToolCall part={part} />
-                        {succeeded(part) && cards.has(part.toolCallId) && <Card part={part} add={add} onProfileSaved={profileSaved} />}
+                        {succeeded(part) && cards.has(part.toolCallId) && <Card
+                            part={part.toolCallId === search?.toolCallId ? { ...part, output: search.result } : part}
+                            add={add}
+                            onProfileSaved={profileSaved}
+                          />}
                       </div>
                     );
                   })}
                 </div>
               );
             })}
+            {replies.length > 0 && (
+              <div className="quick">
+                {replies.map((reply) => (
+                  <button key={reply} type="button" className="secondary small" onClick={() => send(reply)}>
+                    {reply}
+                  </button>
+                ))}
+              </div>
+            )}
             {thinking && (
               <p className="typing" role="status" aria-label="Genie is thinking">
                 <i /> <i /> <i />
