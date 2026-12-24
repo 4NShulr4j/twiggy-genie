@@ -7,6 +7,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { Db } from "../../db/client";
+import { parseCity, type City } from "../domain";
 import { cartItems, orderPreviews, orders, restaurants, type OrderLine } from "../../db/schema";
 import { lockCart, readCart } from "./cart";
 import { refuse } from "./errors";
@@ -30,10 +31,23 @@ function assertCheckoutReady(cart: CartState) {
   if (cart.view.problems.length > 0) refuse("NOT_ALLOWED", cart.view.problems.join(" "));
 }
 
-export async function previewOrder(db: Db, userId: string) {
+/** Another of our cities that the address ends a part with, e.g. "4 Hill Road, Mumbai 400050". */
+function otherCity(address: string, home: string): City | undefined {
+  for (const part of address.split(",")) {
+    const words = part.replace(/[\d-]+/g, " ").trim().split(/\s+/);
+    const city = parseCity(words.join(" ")) ?? parseCity(words.at(-1) ?? "");
+    if (city && city !== home) return city;
+  }
+}
+
+export async function previewOrder(db: Db, userId: string, { delivery_address }: { delivery_address?: string } = {}) {
   const cart = await readCart(db, userId);
   assertCheckoutReady(cart);
   const { view, restaurant, me } = cart;
+
+  const elsewhere = delivery_address && otherCity(delivery_address, me.city);
+  if (elsewhere) refuse("NOT_ALLOWED", `That address is in ${elsewhere}. These restaurants deliver in ${me.city} only.`);
+  const address = delivery_address ?? me.address;
 
   const [preview] = await db
     .insert(orderPreviews)
@@ -42,7 +56,8 @@ export async function previewOrder(db: Db, userId: string) {
       restaurantId: restaurant!.id,
       lines: orderLines(cart),
       total: view.total,
-      address: me.address,
+      address,
+      oneOffAddress: delivery_address !== undefined,
       etaMinutes: view.eta_minutes!,
       expiresAt: new Date(Date.now() + CONFIRMATION_TTL_MINUTES * 60_000),
     })
@@ -54,7 +69,7 @@ export async function previewOrder(db: Db, userId: string) {
     restaurant_name: restaurant!.name,
     items: view.items,
     total: view.total,
-    delivery_address: me.address,
+    delivery_address: address,
     eta_minutes: view.eta_minutes!,
     over_budget: view.over_budget,
     requires_high_value_confirmation: view.requires_high_value_confirmation,
@@ -84,7 +99,7 @@ export async function placeOrder(
     const unchanged =
       isDeepStrictEqual(orderLines(cart), preview.lines) &&
       cart.view.total === preview.total &&
-      cart.me.address === preview.address;
+      (preview.oneOffAddress || cart.me.address === preview.address);
     if (!unchanged) refuse("CONFLICT", "The cart or address changed since the preview. Preview the order again.");
 
     if (preview.total > HIGH_VALUE_LIMIT && !confirm_high_value) {

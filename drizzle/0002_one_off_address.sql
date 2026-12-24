@@ -1,0 +1,1 @@
+ALTER TABLE "order_previews" ADD COLUMN "one_off_address" boolean DEFAULT false NOT NULL;

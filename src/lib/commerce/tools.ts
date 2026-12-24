@@ -187,7 +187,15 @@ export const tools = {
     description:
       "Returns the exact order and a confirmation_id. Show the items, total, address and ETA to the " +
       "user and wait for them to say yes before calling place_order.",
-    input: z.object({}),
+    input: z.object({
+      delivery_address: z
+        .string()
+        .trim()
+        .min(5)
+        .max(300)
+        .optional()
+        .describe("Only for this order, when the user asks to send it somewhere else. Leave out for their own address."),
+    }),
     output: preview,
     annotations: {},
     run: previewOrder,

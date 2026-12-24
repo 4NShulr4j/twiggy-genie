@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { orderPreviews, orders, profiles } from "@/db/schema";
 import { addToCart, updateCart, viewCart } from "@/lib/commerce/cart";
 import { getMenu, searchRestaurants } from "@/lib/commerce/catalogue";
+import { getUser } from "@/lib/users";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "@/lib/commerce/orders";
 import { blockReason, simulate, travelMinutes } from "@/lib/commerce/rules";
 import { CITIES } from "@/lib/domain";
@@ -181,6 +182,24 @@ describe("placing an order needs a valid confirmation", () => {
     const { user, preview } = await previewed();
     await addToCart(db(), user.id, { dish_id: cheap().id });
     await expect(placeOrder(db(), user.id, preview)).rejects.toThrow(/changed/);
+  });
+
+  it("can send one order to another address, leaving the profile alone", async () => {
+    const user = await newUser();
+    await addToCart(db(), user.id, { dish_id: data.findDish((d) => d.price < 500).id, quantity: 1 });
+    const address = "4 Park Road, Indiranagar, Bengaluru 560038";
+    const preview = await previewOrder(db(), user.id, { delivery_address: address });
+    const order = await placeOrder(db(), user.id, { confirmation_id: preview.confirmation_id });
+    expect(order.delivery_address).toBe(address);
+    expect((await getUser(db(), user.id))!.profile.address).not.toBe(address);
+  });
+
+  it("refuses a one-off address in another city", async () => {
+    const user = await newUser();
+    await addToCart(db(), user.id, { dish_id: data.findDish((d) => d.price < 500).id, quantity: 1 });
+    await expect(
+      previewOrder(db(), user.id, { delivery_address: "4 Hill Road, Bandra, Mumbai 400050" }),
+    ).rejects.toMatchObject({ code: "NOT_ALLOWED" });
   });
 
   it("is void if the address changes afterwards", async () => {

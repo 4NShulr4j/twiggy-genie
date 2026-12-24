@@ -75,9 +75,17 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 
 ## Genie (web chat)
 
-Log in and open `/genie`. It streams replies, shows each tool call (expand one to see its input
+Log in and open `/genie`. Genie can suggest a new delivery address or default budget, saved only
+when you press **Save**; diet, allergies and city can't be changed from chat. To send a single order
+elsewhere, say so ("order it to 4 Park Road"); the saved address stays. The diet and allergy rules
+remain yours, and the address must be in your city.
+ It streams replies, shows each tool call (expand one to see its input
 and output) and keeps a live cart beside the chat. Search results, menus, the order preview and
 order progress appear as cards; the server pushes status changes to an order card until delivery.
+Genie can suggest a new delivery address or default budget, saved only
+when you press **Save**; diet, allergies and city can't be changed from chat. To send a single order
+elsewhere, say so ("order it to 4 Park Road"); the saved address stays. The diet and allergy rules
+remain yours, and the address must be in your city.
 
 It needs a model: set one of the keys in `.env.example`. The live app uses
 `gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute and about 500
@@ -130,7 +138,7 @@ Same operations and rules as the MCP tools. Send a bearer token, or use the web 
 | `GET /api/restaurants?query=&cuisine=&veg_only=&max_price=&min_rating=&max_eta_minutes=` | Search |
 | `GET /api/restaurants/{id}/menu` | Menu |
 | `GET` / `POST` / `PATCH /api/cart` | View, add, change a line |
-| `POST /api/orders/preview` | Preview, returns `confirmation_id` |
+| `POST /api/orders/preview` | Preview, returns `confirmation_id`. Optional `delivery_address` for this order only |
 | `POST /api/orders` | Place, needs `confirmation_id` |
 | `GET /api/orders/{id}` | Track |
 | `GET /api/orders/{id}/events` | Track live (server-sent events) |
@@ -183,3 +191,6 @@ preparation starts. There are no delivery fees or taxes.
 | 22 Dec | Claude Code | Fixed two eval failures; eval stops on rate limits | Unit test for the step limit, targeted and partial eval runs |
 | 24 Dec | Claude Code | Live order tracking over server-sent events (G3) | Unit tests, type check, production build, headless browser run through all five stages with a stubbed chat reply |
 | 24 Dec | Claude Code | Full eval rerun after the fixes | Failure transcripts read |
+| 24 Dec | Claude Code | Cart buttons: add and change quantities without the model, review order | Type check, tests, build, headless browser run |
+| 24 Dec | Claude Code | Address and budget changes from chat, with a Save button | Unit tests, type check, build, headless browser run with a stubbed chat reply |
+| 24 Dec | Claude Code | One-off delivery address for a single order | Unit tests, type check, build |

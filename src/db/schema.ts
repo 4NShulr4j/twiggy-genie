@@ -146,6 +146,8 @@ export const orderPreviews = pgTable("order_previews", {
   lines: jsonb("lines").$type<OrderLine[]>().notNull(),
   total: integer("total").notNull(),
   address: text("address").notNull(),
+  /** True when the address was given for this order only, not taken from the profile. */
+  oneOffAddress: boolean("one_off_address").notNull().default(false),
   etaMinutes: integer("eta_minutes").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
