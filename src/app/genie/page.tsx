@@ -10,7 +10,7 @@ export default async function GeniePage() {
   return (
     <div className="shell">
       <AppHeader profile={user.profile} current="genie" />
-      <Chat name={user.name.split(" ")[0]!} />
+      <Chat userId={user.id} name={user.name.split(" ")[0]!} />
     </div>
   );
 }

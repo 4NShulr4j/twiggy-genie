@@ -164,6 +164,19 @@ export async function trackOrder(db: Db, userId: string, { order_id }: { order_i
   };
 }
 
+const HISTORY_LIMIT = 20;
+
+/** The user's latest orders, newest first, each as track_order would report it now. */
+export async function listOrders(db: Db, userId: string) {
+  const rows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(eq(orders.userId, userId))
+    .orderBy(desc(orders.placedAt))
+    .limit(HISTORY_LIMIT);
+  return Promise.all(rows.map((row) => trackOrder(db, userId, { order_id: row.id })));
+}
+
 export async function cancelOrder(db: Db, userId: string, { order_id }: { order_id: string }) {
   const order = await trackOrder(db, userId, { order_id });
   if (!order.can_cancel) refuse("CONFLICT", `The order is ${order.status} and can no longer be cancelled.`);

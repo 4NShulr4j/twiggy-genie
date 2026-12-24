@@ -5,7 +5,7 @@ import { orderPreviews, orders, profiles } from "@/db/schema";
 import { addToCart, updateCart, viewCart } from "@/lib/commerce/cart";
 import { getMenu, searchRestaurants } from "@/lib/commerce/catalogue";
 import { getUser } from "@/lib/users";
-import { cancelOrder, placeOrder, previewOrder, trackOrder } from "@/lib/commerce/orders";
+import { cancelOrder, listOrders, placeOrder, previewOrder, trackOrder } from "@/lib/commerce/orders";
 import { blockReason, simulate, travelMinutes } from "@/lib/commerce/rules";
 import { CITIES } from "@/lib/domain";
 import { newUser, setupCatalogue } from "./helpers";
@@ -200,6 +200,16 @@ describe("placing an order needs a valid confirmation", () => {
     await expect(
       previewOrder(db(), user.id, { delivery_address: "4 Hill Road, Bandra, Mumbai 400050" }),
     ).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+  });
+
+  it("lists the user's own orders, newest first", async () => {
+    const { user, preview } = await previewed();
+    const first = await placeOrder(db(), user.id, { confirmation_id: preview.confirmation_id });
+    await addToCart(db(), user.id, { dish_id: first.items[0]!.dish_id, quantity: 1 });
+    const next = await previewOrder(db(), user.id);
+    const second = await placeOrder(db(), user.id, { confirmation_id: next.confirmation_id });
+    expect((await listOrders(db(), user.id)).map((o) => o.order_id)).toEqual([second.order_id, first.order_id]);
+    expect(await listOrders(db(), (await newUser()).id)).toEqual([]);
   });
 
   it("is void if the address changes afterwards", async () => {

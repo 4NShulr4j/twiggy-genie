@@ -71,6 +71,19 @@ function Card({ part, add, onProfileSaved }: CardProps) {
   }
 }
 
+/** A saved chat, without any tool call that was cut off before it finished. */
+function loadChat(key: string): UIMessage[] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "[]") as UIMessage[];
+    return saved.map((message) => ({
+      ...message,
+      parts: message.parts.filter((p) => p.type !== "dynamic-tool" || p.state.startsWith("output-")),
+    }));
+  } catch {
+    return [];
+  }
+}
+
 const errorText = (error: Error) => {
   try {
     return (JSON.parse(error.message) as { error: string }).error;
@@ -79,11 +92,22 @@ const errorText = (error: Error) => {
   }
 };
 
-export function Chat({ name }: { name: string }) {
-  const { messages, sendMessage, status, error, stop } = useChat({
+export function Chat({ userId, name }: { userId: string; name: string }) {
+  const { messages, setMessages, sendMessage, status, error, stop } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
+
+  // The chat is kept in this tab, so visiting another page or reloading doesn't lose it.
+  const storageKey = `genie-chat:${userId}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    setMessages(loadChat(storageKey));
+    setRestored(true);
+  }, [storageKey, setMessages]);
+  useEffect(() => {
+    if (restored) sessionStorage.setItem(storageKey, JSON.stringify(messages));
+  }, [restored, storageKey, messages]);
   const busy = status === "submitted" || status === "streaming";
   // Changes made with the buttons go straight to the cart, without the model. A preview
   // from before such a change no longer matches the cart, so it isn't offered.
@@ -157,6 +181,11 @@ export function Chat({ name }: { name: string }) {
           }}
         >
           <div className="column">
+            {messages.length > 0 && !busy && (
+              <button type="button" className="secondary small new-chat" onClick={() => setMessages([])}>
+                New chat
+              </button>
+            )}
             {messages.length === 0 && (
               <div className="welcome">
                 <h1>What are you craving, {name}?</h1>

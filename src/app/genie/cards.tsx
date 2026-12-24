@@ -151,6 +151,9 @@ const STEPS = [
   ["DELIVERED", "Delivered"],
 ] as const;
 
+const placedAt = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+
 /** An order's progress. The server pushes each change until the order is finished. */
 export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
   const [order, setOrder] = useState(initial);
@@ -168,6 +171,16 @@ export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
     return () => events.close();
   }, [initial.order_id, finished]);
 
+  const [cancelError, setCancelError] = useState("");
+  async function cancel() {
+    if (!window.confirm(`Cancel the order from ${order.restaurant_name}?`)) return;
+    setCancelError("");
+    const res = await fetch(`/api/orders/${order.order_id}/cancel`, { method: "POST" }).catch(() => null);
+    const body = await res?.json().catch(() => null);
+    if (res?.ok) setOrder(body as Output<"track_order">);
+    else setCancelError((body as { error?: string } | null)?.error ?? "Couldn't cancel. Try again.");
+  }
+
   const reached = STEPS.findIndex(([status]) => status === order.status);
   return (
     <article className="card">
@@ -184,7 +197,16 @@ export function OrderStatus({ initial }: { initial: Output<"track_order"> }) {
           ))}
         </ol>
       )}
+      <p className="muted" suppressHydrationWarning>
+        {placedAt(order.placed_at)} → {order.delivery_address}
+      </p>
       <Lines items={order.items} total={order.total} />
+      {order.can_cancel && (
+        <button type="button" className="secondary small" onClick={() => void cancel()}>
+          Cancel order
+        </button>
+      )}
+      {cancelError && <p className="notice" role="alert">{cancelError}</p>}
     </article>
   );
 }

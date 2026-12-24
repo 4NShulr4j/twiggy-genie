@@ -5,7 +5,7 @@ import { Brand } from "./brand";
 type Profile = { city: string; diet: Diet; allergens: string[]; budget: number };
 
 /** Top bar for signed-in pages. The chips show what Genie already knows about you. */
-export function AppHeader({ profile, current }: { profile: Profile; current: "genie" | "profile" }) {
+export function AppHeader({ profile, current }: { profile: Profile; current: "genie" | "orders" | "profile" }) {
   return (
     <header className="topbar">
       <Brand />
@@ -22,6 +22,9 @@ export function AppHeader({ profile, current }: { profile: Profile; current: "ge
       <nav>
         <Link href="/genie" aria-current={current === "genie" ? "page" : undefined}>
           Chat
+        </Link>
+        <Link href="/orders" aria-current={current === "orders" ? "page" : undefined}>
+          Orders
         </Link>
         <Link href="/profile" aria-current={current === "profile" ? "page" : undefined}>
           Profile

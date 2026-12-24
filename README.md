@@ -75,7 +75,8 @@ Cursor, in `.cursor/mcp.json` (not yet tested):
 
 ## Genie (web chat)
 
-Log in and open `/genie`. Genie can suggest a new delivery address or default budget, saved only
+Log in and open `/genie`; `/orders` lists your orders with live status. The chat is kept until
+you press **New chat** or close the tab. Genie can suggest a new delivery address or default budget, saved only
 when you press **Save**; diet, allergies and city can't be changed from chat. To send a single order
 elsewhere, say so ("order it to 4 Park Road"); the saved address stays. The diet and allergy rules
 remain yours, and the address must be in your city.
@@ -194,3 +195,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | Cart buttons: add and change quantities without the model, review order | Type check, tests, build, headless browser run |
 | 24 Dec | Claude Code | Address and budget changes from chat, with a Save button | Unit tests, type check, build, headless browser run with a stubbed chat reply |
 | 24 Dec | Claude Code | One-off delivery address for a single order | Unit tests, type check, build |
+| 24 Dec | Claude Code | Orders page, chat kept across pages | Unit tests, type check, build, headless browser run |
