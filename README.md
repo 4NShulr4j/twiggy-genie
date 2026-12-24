@@ -182,7 +182,7 @@ preparation starts. There are no delivery fees or taxes.
 | M5 Guardrails | Done, live, in the API, MCP server and chat |
 | M6 Evals | Done: 40 of 40 sample intents run, results below |
 | G1 Streaming and tool trace | Done, live |
-| G2 Preference memory | Not started |
+| G2 Preference memory | Done, tested locally: most frequent past order offered in chat |
 | G3 Live order tracking | Done, tested locally (SSE) |
 
 ## AI usage log
@@ -204,3 +204,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | One-off delivery address for a single order | Unit tests, type check, build |
 | 24 Dec | Claude Code | Orders page, chat kept across pages | Unit tests, type check, build, headless browser run |
 | 24 Dec | Claude Code | Full eval run on the current code | Failures checked against the dataset |
+| 24 Dec | Claude Code | "Your usual" from past orders (G2) | Unit tests, type check, build |

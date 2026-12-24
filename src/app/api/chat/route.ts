@@ -1,4 +1,6 @@
 import { createAgentUIStreamResponse } from "ai";
+import { getDb } from "@/db/client";
+import { usualOrders } from "@/lib/commerce/usuals";
 import { createGenie } from "@/lib/genie/agent";
 import { parseHistory } from "@/lib/genie/history";
 import { connectTools } from "@/lib/genie/mcp-tools";
@@ -19,8 +21,9 @@ export async function POST(request: Request) {
   const history = await parseHistory(await request.json().catch(() => null));
   if ("error" in history) return fail(history.error, 400);
 
+  const usuals = await usualOrders(getDb(), user.id);
   const mcp = await connectTools(user.id);
-  const agent = createGenie({ model, tools: mcp.tools, eater: user.profile, history });
+  const agent = createGenie({ model, tools: mcp.tools, eater: user.profile, history, usuals });
   return createAgentUIStreamResponse({
     agent,
     uiMessages: history,

@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import type { Usual } from "@/lib/commerce/usuals";
 import type { ProfileChange } from "@/lib/users";
 import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
@@ -92,7 +93,7 @@ const errorText = (error: Error) => {
   }
 };
 
-export function Chat({ userId, name }: { userId: string; name: string }) {
+export function Chat({ userId, name, usual }: { userId: string; name: string; usual?: Usual }) {
   const { messages, setMessages, sendMessage, status, error, stop } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
@@ -190,6 +191,16 @@ export function Chat({ userId, name }: { userId: string; name: string }) {
               <div className="welcome">
                 <h1>What are you craving, {name}?</h1>
                 <p className="muted">Say it in your own words. Your diet and allergies are already applied.</p>
+                {usual && (
+                  <button type="button" className="usual" onClick={() => send(`Order my usual from ${usual.restaurant}`)}>
+                    <strong>
+                      {usual.times_ordered > 1 ? "Your usual" : "Order again"} from {usual.restaurant}?
+                    </strong>
+                    <small>
+                      {usual.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")} · ₹{usual.total}
+                    </small>
+                  </button>
+                )}
                 <div className="examples">
                   {EXAMPLES.map(([icon, example]) => (
                     <button key={example} type="button" onClick={() => send(example!)}>

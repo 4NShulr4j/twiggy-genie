@@ -167,6 +167,8 @@ legend { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.3rem; padding: 
 .cart-toggle { display: none; }
 .review { width: 100%; }
 .new-chat { align-self: center; }
+.usual { display: grid; gap: 0.2rem; width: 100%; margin-bottom: 0.75rem; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--accent); }
+.usual small { color: var(--muted); font-weight: 400; }
 .stepper { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
 .stepper button { width: 1.75rem; height: 1.75rem; padding: 0; background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .meter { height: 0.35rem; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 0.75rem; }

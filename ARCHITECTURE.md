@@ -32,6 +32,10 @@ Genie has one tool of its own, `propose_profile_change`, for the address and def
 writes nothing: it shows a card, and the Save button applies the change. Diet, allergies and city
 can't be changed from chat, so no message or injected text can weaken the food rules.
 
+**Preference memory** is worked out in code from the user's own orders, not stored by the model:
+the most frequent past orders that still pass their diet and allergies go into Genie's
+instructions. Reordering still needs a preview and a yes.
+
 ## Data model
 
 ```mermaid

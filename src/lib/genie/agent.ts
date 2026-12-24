@@ -1,4 +1,5 @@
 import { isStepCount, ToolLoopAgent, type LanguageModel, type ToolSet, type UIMessage } from "ai";
+import type { Usual } from "../commerce/usuals";
 import type { Diet } from "../domain";
 import { yesCount } from "./confirm";
 import { proposeProfileChange } from "./profile-change";
@@ -10,6 +11,21 @@ const MAX_STEPS = 10;
 const NEEDS_SECOND_YES =
   "NOT_ALLOWED: this order is above ₹2,000 and needs one more yes. Call no more tools now. " +
   "Tell the user the total, ask them to reply yes again, and stop. Keep the same confirmation_id.";
+
+const habits = (usuals: Usual[]) =>
+  usuals.length === 0
+    ? ""
+    : `\n\nPast orders that can be ordered again now, most frequent first:
+${usuals
+  .map(
+    (u) =>
+      `- ${u.restaurant}: ${u.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id})`).join(", ")}; ` +
+      `₹${u.total}; ordered ${u.times_ordered} time(s)`,
+  )
+  .join("\n")}
+For "my usual" or "same as last time", use these dish ids: check view_cart, add them, preview and
+ask for a yes as always. If the request is vague ("I'm hungry"), you may offer the first one as your
+one question. Don't bring them up when the user asked for something specific.`;
 
 const instructions = (me: Eater) => `You are Genie, Twiggy's food ordering assistant.
 
@@ -94,13 +110,13 @@ export function guardOrdering(tools: ToolSet, history: UIMessage[]): ToolSet {
   };
 }
 
-type Options = { model: LanguageModel; tools: ToolSet; eater: Eater; history: UIMessage[] };
+type Options = { model: LanguageModel; tools: ToolSet; eater: Eater; history: UIMessage[]; usuals?: Usual[] };
 
 /** One agent per request. Used by the chat route and by the eval script. */
-export function createGenie({ model, tools, eater, history }: Options) {
+export function createGenie({ model, tools, eater, history, usuals = [] }: Options) {
   return new ToolLoopAgent({
     model,
-    instructions: instructions(eater),
+    instructions: instructions(eater) + habits(usuals),
     tools: { ...guardOrdering(tools, history), propose_profile_change: proposeProfileChange },
     stopWhen: isStepCount(MAX_STEPS),
     // No tools on the last step, so a model that keeps searching still has to answer.
