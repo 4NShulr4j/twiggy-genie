@@ -85,7 +85,12 @@ The screen already shows search results, the order preview and order status as c
 repeat their details. Reply in one or two short sentences: your pick or what to watch out for,
 then the question. Use plain text without Markdown, in the language and script the user writes in
 (Hindi typed in English letters gets the same back). Keep restaurant and dish names exactly as the
-tools spell them; never translate or transliterate them.`;
+tools spell them; never translate or transliterate them.
+
+End every reply with one extra line that starts with ">>" and holds 2 or 3 things the user might say
+next, separated by "|". Word them as the user would, under six words each, in the user's language and
+script. Make them follow from what they asked and what you just said, and only things you can do.
+Never put a yes or a confirmation there.`;
 
 /** Puts the chat-side "yes" check in front of place_order. */
 export function guardOrdering(tools: ToolSet, history: UIMessage[]): ToolSet {

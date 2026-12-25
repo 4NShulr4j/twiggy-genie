@@ -5,6 +5,7 @@ import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import type { Usual } from "@/lib/commerce/usuals";
+import { splitReply } from "@/lib/genie/replies";
 import type { ProfileChange } from "@/lib/users";
 import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
@@ -43,14 +44,11 @@ const CARD_OF: Record<string, string> = {
   propose_profile_change: "profile",
 };
 
-/** One-tap follow-ups, chosen by what the last reply showed. */
+/** One-tap follow-ups that the model wrote at the end of its last reply. */
 function quickReplies(message: UIMessage | undefined): string[] {
   if (message?.role !== "assistant") return [];
-  const shown = new Set(message.parts.filter(succeeded).map((p) => CARD_OF[p.toolName]));
-  if (shown.has("order")) return ["Where is my order?"];
-  if (shown.has("preview")) return []; // the confirm bar asks for the answer
-  if (shown.has("search") || shown.has("menu")) return ["Something cheaper", "Less spicy", "Faster delivery"];
-  return [];
+  const last = message.parts.findLast((p) => p.type === "text");
+  return last ? splitReply(last.text).suggestions : [];
 }
 
 /** A model may call a tool twice in one reply; only the last result of each kind gets a card. */
@@ -189,7 +187,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
     setInput("");
   }
 
-  const replies = busy || pending ? [] : quickReplies(messages.at(-1));
+  const replies = busy ? [] : quickReplies(messages.at(-1));
   const lastPart = messages.at(-1)?.parts.at(-1);
   const thinking = busy && !(lastPart?.type === "text" && lastPart.text);
 
@@ -240,7 +238,10 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
               return (
                 <div key={message.id} className={`message ${message.role}`}>
                   {message.parts.map((part, i) => {
-                    if (part.type === "text") return part.text && <p key={i}>{part.text}</p>;
+                    if (part.type === "text") {
+                      const text = message.role === "user" ? part.text : splitReply(part.text).text;
+                      return text && <p key={i}>{text}</p>;
+                    }
                     if (part.type !== "dynamic-tool") return null;
                     return (
                       <div key={part.toolCallId} className="step">

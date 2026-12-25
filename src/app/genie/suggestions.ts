@@ -4,6 +4,7 @@
  * searches for what was asked, with Genie's own pick first.
  */
 import type { DynamicToolUIPart, UIMessage } from "ai";
+import { splitReply } from "../../lib/genie/replies";
 import type { Output } from "./types";
 
 type Search = Output<"search_restaurants">;
@@ -32,7 +33,8 @@ export function suggestions(message: UIMessage): { toolCallId: string; result: S
   const found = relevant.filter((p) => (p.output as Search).restaurants.length > 0);
   if (found.length === 0) return null;
 
-  const reply = message.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ");
+  // Only what Genie said counts, not the follow-ups it offered.
+  const reply = message.parts.map((p) => (p.type === "text" ? splitReply(p.text).text : "")).join(" ");
   const added = new Set(
     parts.filter((p) => p.toolName === "add_to_cart").map((p) => (p.input as { dish_id?: string }).dish_id),
   );

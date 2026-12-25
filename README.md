@@ -206,3 +206,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | "Your usual" from past orders (G2) | Unit tests, type check, build |
 | 24 Dec | Claude Code | Quick replies and motion, restaurant cards that follow the reply, fixed the missing confirm button after New chat | Unit tests, type check, build, headless browser run; one live-model query for the cards |
 | 25 Dec | Claude Code | Hindi and Hinglish: more forms of yes, reply language and script, restaurant names left as they are | Unit tests for yes and not-yes, type check, live-model conversations on a throwaway database |
+| 25 Dec | Claude Code | Follow-up suggestions written by the model, in place of fixed ones; a suggestion can't be a yes | Unit tests, type check, headless browser run with the live model |

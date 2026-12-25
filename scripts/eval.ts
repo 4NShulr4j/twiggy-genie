@@ -29,6 +29,7 @@ import { createGenie } from "../src/lib/genie/agent";
 import { textOf } from "../src/lib/genie/confirm";
 import { connectTools } from "../src/lib/genie/mcp-tools";
 import { genieModel } from "../src/lib/genie/model";
+import { splitReply } from "../src/lib/genie/replies";
 import { createEvalUser, dietProfileSchema, getUser } from "../src/lib/users";
 
 const RESULTS = "evals/results.jsonl";
@@ -151,8 +152,10 @@ async function runIntent(intent: Intent, model: ReturnType<typeof metered>) {
         });
       }
     }
-    run.replies.push(textOf(reply));
-    transcript.push(`GENIE: ${textOf(reply)}`);
+    // The scorer reads what Genie said, not the follow-ups it offered.
+    const said = splitReply(textOf(reply)).text;
+    run.replies.push(said);
+    transcript.push(`GENIE: ${said}`);
 
     // The simulated user: agree to a preview; otherwise push once for a choice.
     next = null;
