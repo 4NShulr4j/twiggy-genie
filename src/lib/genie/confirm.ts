@@ -5,9 +5,9 @@
  */
 import type { UIMessage } from "ai";
 
-const YES = new Set(["yes", "y", "yeah", "yep", "yup", "sure", "confirm", "confirmed", "haan", "han"]);
-const YES_PHRASES = /\b(go ahead|do it|place it|place (the |my )?order|order it|kar do)\b/g;
-const FILLER = new Set(["ok", "okay", "please", "pls", "thanks", "thank", "you", "ji", "now", "and", "i", "the", "order"]);
+const YES = new Set(["yes", "y", "yeah", "yep", "yup", "sure", "confirm", "confirmed", "haan", "han", "ha", "haa", "haanji", "हाँ", "हां", "हा"]);
+const YES_PHRASES = /(?<![\p{L}\p{M}])(go ahead|do it|place it|place (the |my )?order|order it|order karo|kar ?do|kar de|kar dijiye|mangwa do|mangwa dijiye|bhej do|कर दो|कर दीजिए|मंगवा दो|मंगवा दीजिए)(?![\p{L}\p{M}])/gu;
+const FILLER = new Set(["ok", "okay", "please", "pls", "thanks", "thank", "you", "ji", "now", "and", "i", "the", "order", "bhai", "जी"]);
 
 /**
  * True only if the whole message is agreement. "yes but make it two" and "no" are
@@ -19,7 +19,7 @@ export function isYes(text: string): boolean {
     agreed = true;
     return " ";
   });
-  for (const word of rest.split(/[^\p{L}\p{N}']+/u).filter(Boolean)) {
+  for (const word of rest.split(/[^\p{L}\p{N}\p{sc=Devanagari}']+/u).filter(Boolean)) {
     if (YES.has(word)) agreed = true;
     else if (!FILLER.has(word)) return false;
   }

@@ -83,14 +83,13 @@ remain yours, and the address must be in your city.
  It streams replies, shows each tool call (expand one to see its input
 and output) and keeps a live cart beside the chat. Search results, menus, the order preview and
 order progress appear as cards; the server pushes status changes to an order card until delivery.
-Genie can suggest a new delivery address or default budget, saved only
-when you press **Save**; diet, allergies and city can't be changed from chat. To send a single order
-elsewhere, say so ("order it to 4 Park Road"); the saved address stays. The diet and allergy rules
-remain yours, and the address must be in your city.
 
 It needs a model: set one of the keys in `.env.example`. The live app uses
 `gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute and about 500
 a day (one chat turn takes several). Past that, the chat is refused until the limit resets.
+
+You can write in English, Hindi or Hinglish. The yes check knows common Hindi forms ("haan kar do",
+"हाँ मंगवा दीजिए"); a reply it doesn't recognise is treated as not a yes, so nothing is ordered.
 
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
@@ -206,3 +205,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | Full eval run on the current code | Failures checked against the dataset |
 | 24 Dec | Claude Code | "Your usual" from past orders (G2) | Unit tests, type check, build |
 | 24 Dec | Claude Code | Quick replies and motion, restaurant cards that follow the reply, fixed the missing confirm button after New chat | Unit tests, type check, build, headless browser run; one live-model query for the cards |
+| 25 Dec | Claude Code | Hindi and Hinglish: more forms of yes, reply language and script, restaurant names left as they are | Unit tests for yes and not-yes, type check, live-model conversations on a throwaway database |

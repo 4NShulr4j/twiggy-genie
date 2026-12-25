@@ -59,6 +59,18 @@ describe("isYes", () => {
     }
   });
 
+  it("accepts agreement in Hindi and Hinglish", () => {
+    for (const text of ["haan", "haanji", "ha bhai", "haan kar do", "kardo", "order karo", "mangwa do", "हाँ", "जी हां", "हाँ कर दो", "हाँ मंगवा दीजिए"]) {
+      expect(isYes(text), text).toBe(true);
+    }
+  });
+
+  it("rejects a Hindi or Hinglish no, change or question", () => {
+    for (const text of ["nahi", "mat karo", "haan lekin do kar do", "cancel kar do", "ek aur add kar do", "theek hai", "नहीं", "हाँ पर दो कर दो", "मत करो"]) {
+      expect(isYes(text), text).toBe(false);
+    }
+  });
+
   it("rejects everything else", () => {
     for (const text of ["no", "ok", "yes but make it two", "don't place it", "not yet", "yes?? no", "what is the ETA", ""]) {
       expect(isYes(text), text).toBe(false);
