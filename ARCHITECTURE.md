@@ -10,6 +10,8 @@ flowchart LR
   Browser["Web browser"] -->|"session cookie"| Chat["/api/chat<br/>Genie agent"]
   Browser -->|"session cookie"| REST["/api/...<br/>Commerce REST API"]
   Chat <-->|"tool calls"| LLM["Gemini"]
+  Browser -->|"recording"| Voice["/api/transcribe<br/>Voice input"]
+  Voice <-->|"audio to text"| LLM
   Chat -->|"MCP, in process"| MCP
   MCP --> Ops["Operations and rules<br/>src/lib/commerce"]
   REST --> Ops
@@ -35,6 +37,23 @@ can't be changed from chat, so no message or injected text can weaken the food r
 **Preference memory** is worked out in code from the user's own orders, not stored by the model:
 the most frequent past orders that still pass their diet and allergies go into Genie's
 instructions. Reordering still needs a preview and a yes.
+
+## Talking to Genie
+
+**Hindi and Hinglish.** The model understands both, and the prompt asks it to answer in the user's
+language and script and to leave restaurant and dish names as the tools spell them. The yes check
+is code, so it has its own list of Hindi forms (see below).
+
+**Voice.** The browser records up to 30 seconds and `/api/transcribe` has the same Gemini model
+write it down. It needs a login, takes only small audio files and stores nothing. The words only
+fill the message box: the user reads them and presses Send, so a misheard word can't approve an
+order. The browser's built-in speech recognition was tried first and dropped, because it failed
+in Brave.
+
+**Suggested replies.** The model ends each reply with a line such as `>> Something cheaper | Show
+the menu`, which the page hides and turns into buttons (`src/lib/genie/replies.ts`). It rides on
+the reply, so it costs no extra model request. A button sends its words as the user's own, so any
+suggestion that counts as a yes is dropped: the model can't write its own approval.
 
 ## Data model
 
@@ -87,6 +106,11 @@ There are two separate checks, because they prove different things.
    (`src/lib/genie/confirm.ts`). A model can call `preview_order` and `place_order` in one turn
    with a perfectly valid id; it cannot write the user's reply. Above ₹2,000 two yeses are needed.
 
+The yes check is a strict list of words and phrases in English and Hindi. The whole message must be
+agreement: "haan kar do" counts, "haan lekin do kar do" (yes, but make it two) does not. A word it
+doesn't know means "not a yes", so a gap in the list makes the user repeat themselves but never
+places an order.
+
 An outside MCP client can only be given the first check. Its server instructions and tool
 descriptions ask it to confirm with the user, but the server can't force that.
 
@@ -124,18 +148,21 @@ an empty cart). The eval measures whether this works.
 | Search filters in application code | Plain to read and test, and a city has only about 500 dishes | Would need SQL filtering for a real catalogue |
 | Travel time from straight-line distance | No maps service | Ignores roads and traffic |
 | Delivery to the city centre | The dataset gives no address coordinates | ETAs are approximate |
-| Chat history kept in the browser | No conversation tables | A reload starts a new chat |
+| Chat history kept in the browser tab | No conversation tables | Closing the tab loses the chat |
+| A word list for "yes", not a model | Predictable, testable, and the model can't talk it round | Unlisted ways of agreeing are refused |
+| Voice transcribed by Gemini | Doesn't depend on the browser's speech service | One more request per recording, and a short wait |
+| Suggestions written inside the reply | No extra request | If the model leaves the line out, there are no buttons |
 | Gemini flash-lite on the free tier | No cost | 15 requests a minute, shared by all users |
 | Embedded Postgres locally and in tests | No setup needed | Tests are also run on real Postgres with `npm run test:pg` |
 
 ## Not done
 
-- No rate limiting of our own on sign-up, log-in or chat.
+- No rate limiting of our own on sign-up, log-in, chat or voice.
 - Opening hours are shown but not enforced; `is_open` is.
 - No delivery fees or taxes.
 
 ## Testing
 
 `npm test` covers the rules, auth, ordering, the MCP protocol, the confirmation check (with a
-scripted model) and eval scoring. `npm run eval` runs the sample intents against the real model;
+scripted model), suggested replies, voice input checks and eval scoring. `npm run eval` runs the sample intents against the real model;
 results are in [evals/RESULTS.md](evals/RESULTS.md).
