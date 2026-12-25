@@ -184,8 +184,8 @@ preparation starts. There are no delivery fees or taxes.
 | M5 Guardrails | Done, live, in the API, MCP server and chat |
 | M6 Evals | Done: 40 of 40 sample intents run, results below |
 | G1 Streaming and tool trace | Done, live |
-| G2 Preference memory | Done, tested locally: most frequent past order offered in chat |
-| G3 Live order tracking | Done, tested locally (SSE) |
+| G2 Preference memory | Done, live: most frequent past order offered in chat |
+| G3 Live order tracking | Done, live (SSE) |
 
 ## AI usage log
 
