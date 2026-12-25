@@ -9,6 +9,7 @@ import { splitReply } from "@/lib/genie/replies";
 import type { ProfileChange } from "@/lib/users";
 import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
+import { Mic } from "./mic";
 import { suggestions } from "./suggestions";
 import { refusalOf, ToolCall } from "./trace";
 import type { Output } from "./types";
@@ -127,6 +128,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
   // from before such a change no longer matches the cart, so it isn't offered.
   const [edits, setEdits] = useState({ count: 0, after: 0 });
   const [cartError, setCartError] = useState("");
+  const [micError, setMicError] = useState("");
   const pending = busy ? null : pendingPreview(messages.slice(edits.after));
 
   const finishedTools = messages
@@ -183,6 +185,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
     if (!text.trim() || busy) return;
     following.current = true;
     setCartError("");
+    setMicError("");
     void sendMessage({ text });
     setInput("");
   }
@@ -277,6 +280,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
 
         <div className="dock column">
           {cartError && <p className="notice" role="alert">{cartError}</p>}
+          {micError && <p className="notice" role="alert">{micError}</p>}
           {pending && (
             <div className="confirm">
               <span>
@@ -302,6 +306,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
               placeholder="What would you like to eat?"
               aria-label="Message"
             />
+            <Mic disabled={busy} onText={setInput} onError={setMicError} />
             {busy ? (
               <button type="button" className="secondary" onClick={() => void stop()}>Stop</button>
             ) : (

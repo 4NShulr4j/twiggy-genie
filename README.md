@@ -88,8 +88,11 @@ It needs a model: set one of the keys in `.env.example`. The live app uses
 `gemini-3.5-flash-lite` on Gemini's free tier, which allows 15 requests a minute and about 500
 a day (one chat turn takes several). Past that, the chat is refused until the limit resets.
 
-You can write in English, Hindi or Hinglish. The yes check knows common Hindi forms ("haan kar do",
-"हाँ मंगवा दीजिए"); a reply it doesn't recognise is treated as not a yes, so nothing is ordered.
+You can write in English, Hindi or Hinglish, or press the mic and speak. The browser records up to
+30 seconds, and the same Gemini model writes it down (`/api/transcribe`, one request per clip, the
+audio is not stored). The words only fill the message box; you press Send. The yes check knows common
+Hindi forms ("haan kar do", "हाँ मंगवा दीजिए"); a reply it doesn't recognise is treated as not a yes,
+so nothing is ordered.
 
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
@@ -207,3 +210,4 @@ preparation starts. There are no delivery fees or taxes.
 | 24 Dec | Claude Code | Quick replies and motion, restaurant cards that follow the reply, fixed the missing confirm button after New chat | Unit tests, type check, build, headless browser run; one live-model query for the cards |
 | 25 Dec | Claude Code | Hindi and Hinglish: more forms of yes, reply language and script, restaurant names left as they are | Unit tests for yes and not-yes, type check, live-model conversations on a throwaway database |
 | 25 Dec | Claude Code | Follow-up suggestions written by the model, in place of fixed ones; a suggestion can't be a yes | Unit tests, type check, headless browser run with the live model |
+| 25 Dec | Claude Code | Voice input: record in the browser, transcribe with Gemini (the browser's own recogniser failed in Brave); phone header fit | Type check, tests, headless browser run with a fake microphone |
