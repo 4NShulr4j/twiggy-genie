@@ -55,6 +55,13 @@ the menu`, which the page hides and turns into buttons (`src/lib/genie/replies.t
 the reply, so it costs no extra model request. A button sends its words as the user's own, so any
 suggestion that counts as a yes is dropped: the model can't write its own approval.
 
+**Spoken replies and time of day.** The browser can read replies aloud, off by default, with its own
+voices and no model request. The welcome screen's examples are chosen in code from the hour in India.
+
+**Quota.** The free model quota is small and shared. If a request is refused for it, the same request
+goes to a second key from another project (`src/lib/genie/model.ts`). Other errors are not retried
+there.
+
 ## Data model
 
 ```mermaid
@@ -164,5 +171,5 @@ an empty cart). The eval measures whether this works.
 ## Testing
 
 `npm test` covers the rules, auth, ordering, the MCP protocol, the confirmation check (with a
-scripted model), suggested replies, voice input checks and eval scoring. `npm run eval` runs the sample intents against the real model;
+scripted model), suggested replies, voice input checks, the backup model, the time-of-day examples and eval scoring. `npm run eval` runs the sample intents against the real model;
 results are in [evals/RESULTS.md](evals/RESULTS.md).

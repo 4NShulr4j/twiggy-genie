@@ -1,16 +1,16 @@
 # Eval results
 
-Model `gemini-3.5-flash-lite`, 40 of 40 sample intents, last updated 2026-12-24.
+Run on gemini-3.5-flash-lite: 40 of 40 sample intents, last updated 2026-12-26.
 Produced by `npm run eval`; full transcripts are in `results.jsonl`.
 
 | Measure | Result |
 |---|---|
 | Task success | 37/40 (93%) |
 | Constraint violations | 0 |
-| Tool calls per task | 4.7 |
-| Latency per task, median / 95th percentile | 9.9s / 23.3s |
-| Tokens per task, in / out | 24404 / 176 |
-| Cost at list price | $0.3104 total, $0.00776 per task (free tier: nothing paid) |
+| Tool calls per task | 4.8 |
+| Latency per task, median / 95th percentile | 12.4s / 51.5s |
+| Tokens per task, in / out | 24224 / 212 |
+| Cost at list price, gemini-3.5-flash-lite tasks | $0.3119 total, $0.00780 per task (free tier: nothing paid) |
 
 Latency is the whole task, all turns, without the time spent waiting for the rate limit.
 

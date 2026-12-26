@@ -186,7 +186,8 @@ export const tools = {
     title: "Preview the order",
     description:
       "Returns the exact order and a confirmation_id. Show the items, total, address and ETA to the " +
-      "user and wait for them to say yes before calling place_order.",
+      "user and wait for them to say yes before calling place_order. If over_budget is true, tell the " +
+      "user the total is above their budget before asking.",
     input: z.object({
       delivery_address: z
         .string()

@@ -98,7 +98,7 @@ legend { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.3rem; padding: 
 .shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .genie { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; min-height: 0; }
 .thread { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
-.thread-bar { display: flex; justify-content: flex-end; padding: 0.5rem 1rem 0; }
+.thread-bar { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.5rem 1rem 0; }
 .scroller { overflow-y: auto; }
 .column { width: 100%; max-width: 46rem; margin-inline: auto; padding-inline: 1rem; }
 .scroller .column { display: flex; flex-direction: column; gap: 1rem; padding-block: 1.25rem; }

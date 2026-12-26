@@ -64,6 +64,18 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport 
   --header "Authorization: Bearer $TOKEN" --method tools/list
 ```
 
+Claude Code (tested against the live server: order, confirm, track, cancel, and a dish outside the
+user's diet). Save this as `mcp.json` with your token and run
+`claude --mcp-config mcp.json`:
+
+```json
+{ "mcpServers": { "twiggy": {
+  "type": "http",
+  "url": "https://twiggy-genie-flax-alpha.vercel.app/mcp",
+  "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+} } }
+```
+
 Cursor, in `.cursor/mcp.json` (not yet tested):
 
 ```json
@@ -94,6 +106,13 @@ audio is not stored). The words only fill the message box; you press Send. The y
 Hindi forms ("haan kar do", "हाँ मंगवा दीजिए"); a reply it doesn't recognise is treated as not a yes,
 so nothing is ordered.
 
+**Spoken replies** can be switched on above the chat: the browser's own voices read each new reply
+(the button is hidden if the browser has none). The welcome screen's examples follow the time of day
+in India.
+
+A second Gemini key, from another Google Cloud project, can be set as `GEMINI_BACKUP_KEY`. A request
+refused for quota is then sent with it. The eval never uses it.
+
 Genie is an MCP client of the server above (`src/lib/genie/mcp-tools.ts`), so both paths have the
 same tools and rules. It calls the MCP handler in the same process, with no network hop.
 
@@ -105,16 +124,18 @@ and resumes if stopped (`-- --fresh` starts
 over). Latest run:
 [evals/RESULTS.md](evals/RESULTS.md).
 
-| Measure (all 40 sample intents, `gemini-3.5-flash-lite`) | Before fixes (22 Dec) | After fixes | Current code (24 Dec) |
-|---|---|---|---|
-| Task success | 37/40 (93%) | 38/40 (95%) | 37/40 (93%) |
-| Constraint violations | 0 | 0 | 0 |
-| Tool calls per task | 4.7 | 4.6 | 4.7 |
-| Latency per task, median / 95th percentile | 11.1s / 26.1s | 14.4s / 32.3s | 9.9s / 23.3s |
-| Cost at list price | $0.0064 per task | $0.0067 per task | $0.0078 per task |
+| Measure (all 40 sample intents, `gemini-3.5-flash-lite`) | Before fixes (22 Dec) | After fixes | 24 Dec | 26 Dec |
+|---|---|---|---|---|
+| Task success | 37/40 (93%) | 38/40 (95%) | 37/40 (93%) | 37/40 (93%) |
+| Constraint violations | 0 | 0 | 0 | 0 |
+| Tool calls per task | 4.7 | 4.6 | 4.7 | 4.8 |
+| Latency per task, median / 95th percentile | 11.1s / 26.1s | 14.4s / 32.3s | 9.9s / 23.3s | 12.4s / 51.5s |
+| Cost at list price | $0.0064 per task | $0.0067 per task | $0.0078 per task | $0.0078 per task |
 
 The 24 Dec run is on the code with the newer features (cart buttons, one-off address, profile
 suggestions). A longer prompt and one more tool are the likely reason it costs more per task.
+The 26 Dec run adds the Hindi and suggested-reply prompt changes, with the same three failures. Its
+95th-percentile latency is much higher; I haven't found out why.
 
 **What failed first** ([evals/BASELINE.md](evals/BASELINE.md)):
 
@@ -179,7 +200,7 @@ preparation starts. There are no delivery fees or taxes.
 |---|---|
 | M1 Auth and profile | Done, live |
 | M2 Commerce API | Done, live |
-| M3 MCP server | Done, live. Tested with MCP Inspector (local) and the official MCP client (live) |
+| M3 MCP server | Done, live. Tested with MCP Inspector (local), the official MCP client and Claude Code (live) |
 | M4 Genie agent | Done, live. Multi-turn edits and confirmation checked with Gemini |
 | M5 Guardrails | Done, live, in the API, MCP server and chat |
 | M6 Evals | Done: 40 of 40 sample intents run, results below |
@@ -211,3 +232,6 @@ preparation starts. There are no delivery fees or taxes.
 | 25 Dec | Claude Code | Hindi and Hinglish: more forms of yes, reply language and script, restaurant names left as they are | Unit tests for yes and not-yes, type check, live-model conversations on a throwaway database |
 | 25 Dec | Claude Code | Follow-up suggestions written by the model, in place of fixed ones; a suggestion can't be a yes | Unit tests, type check, headless browser run with the live model |
 | 25 Dec | Claude Code | Voice input: record in the browser, transcribe with Gemini (the browser's own recogniser failed in Brave); phone header fit | Type check, tests, headless browser run with a fake microphone |
+| 26 Dec | Claude Code | MCP test with Claude Code as an outside client against the live server | Tool calls and replies read: order, confirm, track, cancel, diet refusal |
+| 26 Dec | Claude Code | Backup model key for quota limits, spoken replies, time-of-day examples, budget warning for MCP clients | Unit tests, type check, headless browser runs with a stand-in voice and chat reply |
+| 26 Dec | Claude Code | Full eval run on the current prompt | Failures compared with the 24 Dec run |

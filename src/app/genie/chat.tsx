@@ -9,17 +9,12 @@ import { splitReply } from "@/lib/genie/replies";
 import type { ProfileChange } from "@/lib/users";
 import { Menu, OrderStatus, Preview, ProfileChangeCard, SearchResults } from "./cards";
 import { CartPanel } from "./cart-panel";
+import type { MealIdeas } from "./meal-ideas";
 import { Mic } from "./mic";
+import { Speaker } from "./speaker";
 import { suggestions } from "./suggestions";
 import { refusalOf, ToolCall } from "./trace";
 import type { Output } from "./types";
-
-const EXAMPLES = [
-  ["🌶️", "Something spicy under ₹300"],
-  ["🍛", "Chicken biryani for two"],
-  ["🍨", "A dessert under ₹150"],
-  ["🛵", "Where is my order?"],
-];
 
 const succeeded = (part: UIMessage["parts"][number]): part is DynamicToolUIPart & { state: "output-available" } =>
   part.type === "dynamic-tool" && part.state === "output-available" && !refusalOf(part);
@@ -107,7 +102,9 @@ const errorText = (error: Error) => {
   }
 };
 
-export function Chat({ userId, name, usual }: { userId: string; name: string; usual?: Usual }) {
+type ChatProps = { userId: string; name: string; usual?: Usual; ideas: MealIdeas };
+
+export function Chat({ userId, name, usual, ideas }: ChatProps) {
   const { messages, setMessages, sendMessage, status, error, stop } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
@@ -192,12 +189,18 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
 
   const replies = busy ? [] : quickReplies(messages.at(-1));
   const lastPart = messages.at(-1)?.parts.at(-1);
+  const last = messages.at(-1);
+  const spoken =
+    last?.role === "assistant"
+      ? last.parts.map((p) => (p.type === "text" ? splitReply(p.text).text : "")).join(" ").trim()
+      : "";
   const thinking = busy && !(lastPart?.type === "text" && lastPart.text);
 
   return (
     <div className="genie">
       <section className="thread">
         <div className="thread-bar">
+          <Speaker busy={busy} reply={spoken} />
           <button type="button" className="new-chat small" disabled={busy || messages.length === 0} onClick={newChat}>
             <span aria-hidden="true">＋</span> New chat
           </button>
@@ -213,7 +216,7 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
           <div className="column">
             {messages.length === 0 && (
               <div className="welcome">
-                <h1>What are you craving, {name}?</h1>
+                <h1>{ideas.greeting}, {name}. What are you craving?</h1>
                 <p className="muted">Say it in your own words. Your diet and allergies are already applied.</p>
                 {usual && (
                   <button type="button" className="usual" onClick={() => send(`Order my usual from ${usual.restaurant}`)}>
@@ -226,8 +229,8 @@ export function Chat({ userId, name, usual }: { userId: string; name: string; us
                   </button>
                 )}
                 <div className="examples">
-                  {EXAMPLES.map(([icon, example]) => (
-                    <button key={example} type="button" onClick={() => send(example!)}>
+                  {ideas.examples.map(([icon, example]) => (
+                    <button key={example} type="button" onClick={() => send(example)}>
                       <span aria-hidden="true">{icon}</span>
                       {example}
                     </button>

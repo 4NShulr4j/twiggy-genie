@@ -262,6 +262,8 @@ const { values } = parseArgs({ options: { ids: { type: "string" }, fresh: { type
 process.env.DATABASE_URL = "";
 process.env.PGLITE_DIR = "memory://";
 
+// The eval stops at a rate limit instead of spending the live app's backup key.
+process.env.GEMINI_BACKUP_KEY = "";
 const base = genieModel();
 if (!base) throw new Error("No model key is configured");
 const modelId = typeof base === "string" ? base : base.modelId;

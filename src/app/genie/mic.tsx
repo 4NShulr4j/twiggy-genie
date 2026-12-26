@@ -56,6 +56,8 @@ export function Mic({ disabled, onText, onError }: Props) {
     const take: Take = { cancelled: false };
     current.current = take;
     onError("");
+    // Genie's own voice must not end up in the recording.
+    window.speechSynthesis?.cancel();
     setState("recording");
     let stream: MediaStream;
     try {

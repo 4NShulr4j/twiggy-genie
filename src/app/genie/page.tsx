@@ -4,6 +4,7 @@ import { usualOrders } from "@/lib/commerce/usuals";
 import { currentUser } from "@/lib/session";
 import { AppHeader } from "../app-header";
 import { Chat } from "./chat";
+import { mealIdeas } from "./meal-ideas";
 
 export default async function GeniePage() {
   const user = await currentUser();
@@ -14,7 +15,7 @@ export default async function GeniePage() {
   return (
     <div className="shell">
       <AppHeader profile={user.profile} current="genie" />
-      <Chat userId={user.id} name={user.name.split(" ")[0]!} usual={usual} />
+      <Chat userId={user.id} name={user.name.split(" ")[0]!} usual={usual} ideas={mealIdeas(new Date())} />
     </div>
   );
 }
