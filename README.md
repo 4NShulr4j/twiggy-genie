@@ -211,30 +211,11 @@ preparation starts. There are no delivery fees or taxes.
 
 ## AI usage log
 
-| Date | Tool | Used for | Checked by |
-|---|---|---|---|
-| 22 Dec | Claude Code | Project setup, database schema, seeding, auth, profile pages, eval token endpoint, tests | Unit tests, type check, end-to-end run of the forms against a local server |
-| 22 Dec | Claude Code | Commerce API, ordering rules, MCP server, tests | Unit and MCP protocol tests, MCP Inspector against a local server |
-| 22 Dec | Claude Code | Genie agent, chat-side yes check, chat UI, tests | Unit tests with a scripted model, type check, production build, requests to a local server |
-| 22 Dec | Claude Code | Runs with Gemini; fixed an order above ₹2,000 needing extra yeses (a re-preview reset the count) | Live-model conversations, unit test for the fix |
-| 22 Dec | Claude Code | Neon database and Vercel deployment | MCP order and Genie chat against the live site |
-| 22 Dec | Claude Code | UI redesign: theme, chat layout, result and order cards, mobile and dark mode | Screenshots and a full order in a headless browser, type check, tests, build |
-| 22 Dec | Claude Code | Eval script, scoring rules, ARCHITECTURE.md | Unit tests for scoring; full 40-intent run; failures checked against the dataset |
-| 22 Dec | Claude Code | Fixed two eval failures; eval stops on rate limits | Unit test for the step limit, targeted and partial eval runs |
-| 24 Dec | Claude Code | Live order tracking over server-sent events (G3) | Unit tests, type check, production build, headless browser run through all five stages with a stubbed chat reply |
-| 24 Dec | Claude Code | Full eval rerun after the fixes | Failure transcripts read |
-| 24 Dec | Claude Code | Cart buttons: add and change quantities without the model, review order | Type check, tests, build, headless browser run |
-| 24 Dec | Claude Code | Address and budget changes from chat, with a Save button | Unit tests, type check, build, headless browser run with a stubbed chat reply |
-| 24 Dec | Claude Code | One-off delivery address for a single order | Unit tests, type check, build |
-| 24 Dec | Claude Code | Orders page, chat kept across pages | Unit tests, type check, build, headless browser run |
-| 24 Dec | Claude Code | Full eval run on the current code | Failures checked against the dataset |
-| 24 Dec | Claude Code | "Your usual" from past orders (G2) | Unit tests, type check, build |
-| 24 Dec | Claude Code | Quick replies and motion, restaurant cards that follow the reply, fixed the missing confirm button after New chat | Unit tests, type check, build, headless browser run; one live-model query for the cards |
-| 25 Dec | Claude Code | Hindi and Hinglish: more forms of yes, reply language and script, restaurant names left as they are | Unit tests for yes and not-yes, type check, live-model conversations on a throwaway database |
-| 25 Dec | Claude Code | Follow-up suggestions written by the model, in place of fixed ones; a suggestion can't be a yes | Unit tests, type check, headless browser run with the live model |
-| 25 Dec | Claude Code | Voice input: record in the browser, transcribe with Gemini (the browser's own recogniser failed in Brave); phone header fit | Type check, tests, headless browser run with a fake microphone |
-| 26 Dec | Claude Code | MCP test with Claude Code as an outside client against the live server | Tool calls and replies read: order, confirm, track, cancel, diet refusal |
-| 26 Dec | Claude Code | Backup model key for quota limits, spoken replies, time-of-day examples, budget warning for MCP clients | Unit tests, type check, headless browser runs with a stand-in voice and chat reply |
-| 26 Dec | Claude Code | Full eval run on the current prompt | Failures compared with the 24 Dec run |
-| 26 Dec | Claude Code | Cancelling in chat needs a yes, checked in code | Unit tests, type check, live-model conversation in English |
-| 26 Dec | Claude Code | Grader-style checks over MCP on the live server: six diet, allergy and city profiles, ordering rules, other users' data | 1,681 checks, none failed; no model involved |
+Built with Claude Code.
+
+| Date | Used for | Checked by |
+|---|---|---|
+| 22 Dec | Setup, schema, auth, commerce API, MCP server, Genie agent and UI, eval script, deployment | Unit and protocol tests, MCP Inspector, live-model runs, orders on the live site |
+| 24 Dec | Live tracking, cart buttons, one-off address, orders page, "your usual", full eval | Tests, type check, headless browser runs, failure transcripts read |
+| 25 Dec | Hindi and Hinglish, suggested replies, voice input | Tests, live-model conversations, headless browser runs |
+| 26 Dec | Spoken replies, time-of-day examples, backup model key, cancel confirmation, MCP test, eval rerun | Tests, live-model runs, Claude Code as an MCP client, 1,681 grader-style checks over MCP |
