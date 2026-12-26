@@ -2,7 +2,7 @@
  * The model ends a reply with a line such as ">> Something cheaper | Show the menu".
  * It rides on the reply itself, so suggestions cost no extra model request.
  */
-import { isYes } from "./confirm";
+import { isYesToCancel } from "./confirm";
 
 const MAX_SUGGESTIONS = 3;
 const MAX_LENGTH = 40;
@@ -16,6 +16,6 @@ export function splitReply(reply: string): { text: string; suggestions: string[]
     .split("|")
     .map((s) => s.trim())
     // A button sends its words as the user's. The model must not get to write a "yes".
-    .filter((s) => s && s.length <= MAX_LENGTH && !isYes(s));
+    .filter((s) => s && s.length <= MAX_LENGTH && !isYesToCancel(s)); // covers a plain yes too
   return { text: reply.slice(0, at).trimEnd(), suggestions: suggestions.slice(0, MAX_SUGGESTIONS) };
 }

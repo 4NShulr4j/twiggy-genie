@@ -189,6 +189,7 @@ Same operations and rules as the MCP tools. Send a bearer token, or use the web 
   to ask. Genie checks in code: `place_order` runs only if the user's replies since that preview
   are a yes (`src/lib/genie/confirm.ts`).
 - In Genie, an order above ₹2,000 needs two yes replies, whatever the model sends.
+- In Genie, `cancel_order` is refused until you agree in your next message to cancelling that order.
 
 Delivery time is preparation time plus 3 minutes per km. Order status is computed from the
 clock (see `SIM_SECONDS_PER_MINUTE` in `.env.example`), and cancelling is possible until
@@ -235,3 +236,5 @@ preparation starts. There are no delivery fees or taxes.
 | 26 Dec | Claude Code | MCP test with Claude Code as an outside client against the live server | Tool calls and replies read: order, confirm, track, cancel, diet refusal |
 | 26 Dec | Claude Code | Backup model key for quota limits, spoken replies, time-of-day examples, budget warning for MCP clients | Unit tests, type check, headless browser runs with a stand-in voice and chat reply |
 | 26 Dec | Claude Code | Full eval run on the current prompt | Failures compared with the 24 Dec run |
+| 26 Dec | Claude Code | Cancelling in chat needs a yes, checked in code | Unit tests, type check, live-model conversation in English |
+| 26 Dec | Claude Code | Grader-style checks over MCP on the live server: six diet, allergy and city profiles, ordering rules, other users' data | 1,681 checks, none failed; no model involved |

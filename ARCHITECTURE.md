@@ -118,6 +118,10 @@ agreement: "haan kar do" counts, "haan lekin do kar do" (yes, but make it two) d
 doesn't know means "not a yes", so a gap in the list makes the user repeat themselves but never
 places an order.
 
+Cancelling in Genie follows the same idea. The first `cancel_order` call for an order is always
+refused; it goes through only if the user's next message agrees. A model can't ask and cancel in one
+turn.
+
 An outside MCP client can only be given the first check. Its server instructions and tool
 descriptions ask it to confirm with the user, but the server can't force that.
 

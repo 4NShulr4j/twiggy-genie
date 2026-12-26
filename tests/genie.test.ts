@@ -4,7 +4,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { createGenie, guardOrdering } from "@/lib/genie/agent";
-import { isYes, yesCount } from "@/lib/genie/confirm";
+import { agreedToCancel, isYes, isYesToCancel, yesCount } from "@/lib/genie/confirm";
 import { parseHistory } from "@/lib/genie/history";
 import { connectTools } from "@/lib/genie/mcp-tools";
 import { proposeProfileChange } from "@/lib/genie/profile-change";
@@ -95,6 +95,48 @@ describe("yesCount", () => {
 
   it("starts again after any other reply", () => {
     expect(yesCount([...history, say("user", "yes"), say("user", "wait"), say("user", "yes")], "a")).toBe(1);
+  });
+});
+
+describe("cancelling", () => {
+  const tried = (orderId: string): UIMessage => ({
+    id: crypto.randomUUID(),
+    role: "assistant",
+    parts: [{
+      type: "dynamic-tool",
+      toolName: "cancel_order",
+      toolCallId: "cancel",
+      state: "output-available",
+      input: { order_id: orderId },
+      output: { error: "NOT_ALLOWED" },
+    }],
+  });
+
+  it("reads agreement, and not a refusal, as a yes to cancelling", () => {
+    for (const text of ["yes", "yes, cancel it", "cancel my order", "haan cancel kar do", "हाँ कैंसल कर दो"]) {
+      expect(isYesToCancel(text), text).toBe(true);
+    }
+    for (const text of ["no", "don't cancel", "cancel mat karo", "nahi, cancel nahi", "where is it"]) {
+      expect(isYesToCancel(text), text).toBe(false);
+    }
+  });
+
+  it("needs a yes given after being asked about that order", () => {
+    expect(agreedToCancel([say("user", "cancel my order")], "a")).toBe(false);
+    expect(agreedToCancel([tried("a"), say("user", "yes")], "a")).toBe(true);
+    expect(agreedToCancel([tried("b"), say("user", "yes")], "a")).toBe(false);
+    expect(agreedToCancel([tried("a"), say("user", "no")], "a")).toBe(false);
+    expect(agreedToCancel([tried("a"), say("user", "hi"), say("assistant", "Hi"), say("user", "yes")], "a")).toBe(false);
+  });
+
+  it("does not cancel on the first call", async () => {
+    const { call, confirmationId, mcp } = await ready();
+    const order = await call([previewed(confirmationId), say("user", "yes")], "place_order", { confirmation_id: confirmationId });
+    const first = await call([say("user", "cancel it")], "cancel_order", { order_id: order.order_id });
+    expect(first.error).toContain("not agreed to cancel");
+    const second = await call([tried(order.order_id), say("user", "yes, cancel it")], "cancel_order", { order_id: order.order_id });
+    expect(second.status).toBe("CANCELLED");
+    await mcp.close();
   });
 });
 

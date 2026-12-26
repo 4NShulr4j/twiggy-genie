@@ -59,3 +59,21 @@ export function yesCount(history: UIMessage[], confirmationId: string): number {
   }
   return count;
 }
+
+// "yes, cancel it" is agreement here, though "cancel" is never agreement to an order.
+const CANCEL = /(?<![\p{L}\p{M}])(?:cancel(?: it| that| the order| my order| order)?(?: kar ?do| kar dijiye| karo)?|(?:कैंसल|कैंसिल)(?: कर दो| कर दीजिए)?)(?![\p{L}\p{M}])/gu;
+
+export const isYesToCancel = (text: string) => isYes(text.toLowerCase().replace(CANCEL, " yes "));
+
+/**
+ * True if the last reply already tried to cancel this order (and so asked), and the
+ * user's next message agreed. A model can't do both in one turn.
+ */
+export function agreedToCancel(history: UIMessage[], orderId: string): boolean {
+  const [asked, answer] = history.slice(-2);
+  if (asked?.role !== "assistant" || answer?.role !== "user") return false;
+  const tried = asked.parts.some(
+    (p) => p.type === "dynamic-tool" && p.toolName === "cancel_order" && (p.input as { order_id?: string })?.order_id === orderId,
+  );
+  return tried && isYesToCancel(textOf(answer));
+}
